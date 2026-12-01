@@ -119,6 +119,17 @@ void Dma::trigger(void)
 	mDma->SWREQ |= 1 << mChNum;
 }
 
+/**
+ * @details Configures the Nuvoton PDMA channel in Basic transfer mode (`PDMA_OP_BASIC`) for a single
+ *          Memory-to-Peripheral or Peripheral-to-Memory transfer, sets source/destination addresses and
+ *          transfer count (chunked at 0x2000 elements), writes the channel control register `mChannel->CTL`,
+ *          and executes `__DSB()` to ensure the register write completes before the peripheral asserts
+ *          its DMA request.
+ * @see Dma::isComplete()
+ * @see Dma::transferAsCircularMode()
+ * @todo None.
+ * @bug None.
+ */
 error_t Dma::ready(dmaInfo_t &dmaInfo, void *buf, int32_t count, bool signal)
 {
 	if(count == 0)
@@ -160,7 +171,9 @@ error_t Dma::ready(dmaInfo_t &dmaInfo, void *buf, int32_t count, bool signal)
 		mRemainSize = 0;
 	}
 
+	// Commit PDMA channel configuration and enforce completion with a Data Synchronization Barrier
 	mChannel->CTL = ctl;
+	__DSB();
 
 	return error_t::ERROR_NONE;
 }

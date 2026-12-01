@@ -136,7 +136,19 @@ error_t NuvotonUart::changeBaudrate(int32_t baud)
 	return error_t::ERROR_NONE;
 }
 
-error_t NuvotonUart::send(void *src, int32_t  size, uint32_t timeout)
+/**
+ * @details Transmits `size` bytes from `src` over the Nuvoton UART peripheral using TX PDMA.
+ *          On MA35H0 (`__MA35H0_FAMILY`), leading unaligned bytes (up to 3 bytes) are written directly
+ *          to `mDev->DAT` so that the PDMA source address (`cSrc`) is 4-byte aligned. On Cortex-A35
+ *          (`YSS__CORE_CA35_H_GENERIC`), cleans the D-Cache for `src` and executes `__DSB()` before
+ *          enabling `UART_INTEN_TXPDMAEN_Pos`. Yields the current thread until both PDMA completion
+ *          and UART transmitter-empty (`UART_INTSTS_TXENDIF_Msk`) are asserted, then disables TX PDMA.
+ * @see NuvotonUart::transmit(int8_t data, uint32_t timeout)
+ * @see Drv::cleanDCache()
+ * @todo Implement timeout handling using the `timeout` parameter.
+ * @bug None.
+ */
+error_t NuvotonUart::transmit(void *src, int32_t  size, uint32_t timeout)
 {
 	if(size == 0)
 		return error_t::ERROR_NONE;
@@ -159,26 +171,44 @@ error_t NuvotonUart::send(void *src, int32_t  size, uint32_t timeout)
 	}
 #endif
 
-#if defined(__ARM_ARCH_8A__)
+#if defined(YSS__CORE_CA35_H_GENERIC)
+	// Clean D-Cache so PDMA reads up-to-date transmit data from main memory
 	cleanDCache(src, size);
 #endif
 
+	// Prepare TX PDMA channel with the (aligned) buffer pointer and remaining byte count
 	mTxDma->ready(mTxDmaInfo, cSrc, size);
 
-	__asm__ volatile("dsb sy" : : : "memory");
+#if defined(YSS__CORE_CA35_H_GENERIC)
+	// Ensure cache maintenance and PDMA descriptor writes complete before enabling TX PDMA
+	__DSB();
+#endif
 	setBitData(mDev->INTEN, true, UART_INTEN_TXPDMAEN_Pos);
 
+	// Wait until both the PDMA transfer and UART shift-register transmission finish
 	while (!mTxDma->isComplete() || ~mDev->INTSTS & UART_INTSTS_TXENDIF_Msk)
 		thread::yield();
 
+	// Disable UART TX PDMA request
 	setBitData(mDev->INTEN, false, UART_INTEN_TXPDMAEN_Pos);
 
 	return error_t::ERROR_NONE;
 }
 
-error_t NuvotonUart::send(int8_t data, uint32_t timeout)
+/**
+ * @details Writes a single byte directly into the UART data register (`mDev->DAT`) and yields the
+ *          current thread until the transmit-end flag (`UART_INTSTS_TXENDIF_Msk`) indicates that
+ *          the byte has finished shifting out.
+ * @see NuvotonUart::transmit(void *src, int32_t size, uint32_t timeout)
+ * @todo Implement timeout handling using the `timeout` parameter.
+ * @bug None.
+ */
+error_t NuvotonUart::transmit(int8_t data, uint32_t timeout)
 {
+	// Write byte directly into the UART TX FIFO/data register
 	mDev->DAT = data;
+
+	// Yield until the transmitter shift register completes sending the byte
 	while (~mDev->INTSTS & UART_INTSTS_TXENDIF_Msk)
 		thread::yield();
 

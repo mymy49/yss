@@ -45,7 +45,7 @@
  *
  * ### Transmission Flow
  * 1. Call `lock()` to gain exclusive access to the UART interface.
- * 2. Call `send()` with the data payload pointer and size, or send a single byte.
+ * 2. Call `transmit()` with the data payload pointer and size, or transmit a single byte.
  * 3. Call `unlock()` to release ownership.
  *
  * ### Transmission Example
@@ -53,7 +53,7 @@
  * char msg[] = "Hello World\r\n";
  * 
  * uart2.lock();
- * uart2.send(msg, sizeof(msg) - 1);
+ * uart2.transmit(msg, sizeof(msg) - 1);
  * uart2.unlock();
  * @endcode
  *
@@ -230,20 +230,37 @@ public:
 	void clear(void);
 	
 	/**
-	 * @brief Transmits a block of data.
-	 * 
-	 * @param[in] src Pointer to the data payload buffer.
-	 * @param[in] size The size of the data payload in bytes.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Transmits a block of data over the UART interface.
+	 *
+	 * @param[in] src Pointer to the data payload buffer to transmit.
+	 * @param[in] size Size of the data payload in bytes.
+	 * @param[in] timeout Maximum wait time for transmission completion in milliseconds (default: 1000).
+	 * @return error_t Returns ERROR_NONE on success, or an error code on failure.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning Ensure the caller holds the driver lock (`lock()`) before calling this function in multi-threaded environments.
+	 * @note Renamed from `send()` to `transmit()` for consistent peripheral API naming.
+	 * @pre The UART peripheral must be initialized via `initialize()` and `src` must be valid when `size > 0`.
+	 * @post All requested bytes have been handed off and transmitted through the UART peripheral.
+	 * @deprecated None.
 	 */
-	virtual error_t send(void *src, int32_t  size, uint32_t timeout = 1000) = 0;
+	virtual error_t transmit(void *src, int32_t  size, uint32_t timeout = 1000) = 0;
 	
 	/**
-	 * @brief Transmits a single byte of data.
-	 * 
-	 * @param[in] data The byte to transmit.
+	 * @brief Transmits a single byte of data over the UART interface.
+	 *
+	 * @param[in] data The byte value to transmit.
+	 * @param[in] timeout Maximum wait time for transmission completion in milliseconds (default: 1000).
+	 * @return error_t Returns ERROR_NONE on success, or an error code on failure.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning Ensure the caller holds the driver lock (`lock()`) before calling this function in multi-threaded environments.
+	 * @note Renamed from `send()` to `transmit()` for consistent peripheral API naming.
+	 * @pre The UART peripheral must be initialized via `initialize()`.
+	 * @post The single byte has been transmitted through the UART peripheral.
+	 * @deprecated None.
 	 */
-	virtual error_t send(int8_t data, uint32_t timeout = 1000) = 0;
+	virtual error_t transmit(int8_t data, uint32_t timeout = 1000) = 0;
 
 	/**
 	 * @brief Registers callback handler functions for UART interrupt events.
@@ -275,7 +292,7 @@ protected:
 
 // Transmit guide:
 //		- Call lock() to prevent concurrent access from other threads.
-//		- Call send() to transmit one or multiple bytes.
+//		- Call transmit() to transmit one or multiple bytes.
 //		- Call unlock() to release ownership.
 
 // Receive guide (using getRxByte()):

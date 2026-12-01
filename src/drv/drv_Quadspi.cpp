@@ -14,11 +14,24 @@
  * @brief Generic QuadSPI (Queued Serial Peripheral Interface) driver source file.
  */
 
+/**
+ * @details Passes `drvSetup` to the base `Drv` constructor and initializes cached specification/format
+ *          pointers (`mLastSpec`, `mLastForm`) to `nullptr` and transfer direction flags (`mRxFlag`,
+ *          `mTxFlag`) to `false`.
+ * @see Quadspi::setSpecification()
+ * @see Quadspi::transfer()
+ * @todo None.
+ * @bug None.
+ */
 Quadspi::Quadspi(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {
-	// Initialize cache variables for timing and transaction formats.
+	// Initialize cache pointers for device specification and transaction data format.
 	mLastSpec = nullptr;
 	mLastForm = nullptr;
+
+	// Clear active RX/TX direction flags until a data format is applied.
+	mRxFlag = false;
+	mTxFlag = false;
 }
 
 

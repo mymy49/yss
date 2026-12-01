@@ -78,7 +78,7 @@
  *         {
  *             buf = msg.getStoredBuffer();
  *             uart0.lock();
- *             uart0.send(buf, len);
+ *             uart0.transmit(buf, len);
  *             uart0.unlock();
  *             msg.releaseStoredBuffer(len);
  *         }
@@ -97,10 +97,10 @@ public:
 	 * @date 2026-11-14
 	 * @warning If dynamic memory allocation fails, the internal buffer pointer (mData) will be NULL,
 	 *          and subsequent operations may cause a null pointer dereference.
-	 * @note Internally allocates (size + 1) bytes so that one slot is reserved to differentiate
-	 *       the full state from the empty state (mHead == mTail).
+	 * @note Internally allocates (size + 1) bytes on standard MCUs, or (size + 64) bytes on ARM Cortex-A35
+	 *       (`YSS__CORE_CA35_H_GENERIC`) to reserve a full 64-byte cache-line guard gap.
 	 * @pre The system heap (L-heap, C-heap, or standard C++ heap) must be initialized prior to calling this constructor.
-	 * @post The FIFO buffer is allocated and initialized to an empty state (mHead = 0, mTail = 0).
+	 * @post The FIFO buffer is allocated and initialized to an empty state (`mHead == mTail == 1`).
 	 * @deprecated None.
 	 */
 	Fifo(uint32_t size);
@@ -201,12 +201,29 @@ public:
 	 * @author Yoon-Ki Hong
 	 * @date 2026-11-14
 	 * @warning Do not push more bytes than the value returned by this function to avoid buffer overflow.
-	 * @note Accounts for the 1-byte guard slot reserved to distinguish between full and empty states.
+	 * @note Accounts for the 1-byte guard slot on standard MCUs, or the 64-byte cache-line guard gap on ARM Cortex-A35
+	 *       (`YSS__CORE_CA35_H_GENERIC`), reserved to distinguish full from empty states and prevent cache-line hazards.
 	 * @pre The Fifo object must be properly initialized.
 	 * @post The internal state of the FIFO buffer remains unchanged.
 	 * @deprecated None.
 	 */
 	uint32_t getFreeBufferSize();
+
+	/**
+	 * @brief Returns the number of contiguous free bytes available from the current head pointer without wrapping around.
+	 * @param None.
+	 * @return The number of contiguous writable bytes starting at `&mData[mHead]` (0 if no linear free space is available).
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning If the available free space wraps around the end of the internal array, this value will be smaller than
+	 *          `getFreeBufferSize()`. A second write after wrapping `mHead` to 0 is required to use the remaining space.
+	 * @note On ARM Cortex-A35 (`YSS__CORE_CA35_H_GENERIC`), reserves a 64-byte guard gap when `mTail > mHead` to
+	 *       prevent D-Cache line sharing between producer writes and consumer DMA reads.
+	 * @pre The Fifo object must be properly initialized.
+	 * @post The internal state of the FIFO buffer remains unchanged.
+	 * @deprecated None.
+	 */
+	uint32_t getFreeLinearBufferSize();
 
 	/**
 	 * @brief Returns a direct pointer to the oldest unread byte at the current tail position.

@@ -71,6 +71,7 @@ enum error_t
 	DIVIDE_BY_ZERO,
 	FUNCTION_CODE_EMPTY,
 	WRONG_INPUT_RANGE,
+	WRONG_DIRECTION,                ///< Transfer direction does not match the configured peripheral mode.
 
 	// FAT File System Errors
 	SECTOR_READ,                    ///< Failed to read sector.
@@ -125,6 +126,8 @@ enum error_t
 	BROWN_OUT_DETECTED,             ///< Brown-out reset condition detected.
 	FAILED_FLASH_PROGRAM,           ///< Flash programming failed.
 	ISPFF_FLAG,                     ///< ISP fail flag error.
+	JEDEC_ID_NOT_MATCHED,           ///< Read JEDEC ID does not match the expected device ID.
+	WRONG_PAGE_SIZE,                ///< Flash page size is invalid or exceeds the supported maximum.
 
 	// USB Errors
 	UNSUPPORTED_EP,                 ///< Endpoint is unsupported.

@@ -55,21 +55,37 @@ public :
 	virtual error_t changeBaudrate(int32_t baudrate);
 
 	/**
-	 * @brief Sends a data block using DMA.
-	 * @details Initiates an asynchronous transmission and yields the thread until completion.
+	 * @brief Transmits a data block using PDMA (with unaligned prefix handling on MA35H0).
 	 *
 	 * @param[in] src Pointer to the data transmit buffer.
 	 * @param[in] size Size of the data block in bytes.
-	 * @return error_t Returns an error code (ERROR_NONE on success).
+	 * @param[in] timeout Maximum wait time in milliseconds (default: 1000).
+	 * @return error_t Returns `ERROR_NONE` on success, or an error code on failure.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning Caller must acquire the driver mutex via `lock()` before calling in multi-threaded contexts.
+	 * @note Cleans the D-Cache on Cortex-A35 (`YSS__CORE_CA35_H_GENERIC`) before enabling TX PDMA.
+	 * @pre `initialize()` must have been called and `src` must be valid when `size > 0`.
+	 * @post All bytes have been transmitted and TX PDMA is disabled.
+	 * @deprecated None.
 	 */
-	virtual error_t send(void *src, int32_t  size, uint32_t timeout = 1000);
+	virtual error_t transmit(void *src, int32_t  size, uint32_t timeout = 1000);
 
 	/**
-	 * @brief Sends a single byte synchronously (blocking poll).
+	 * @brief Transmits a single byte synchronously by writing directly to the UART data register.
 	 *
 	 * @param[in] data Byte to transmit.
+	 * @param[in] timeout Maximum wait time in milliseconds (default: 1000).
+	 * @return error_t Returns `ERROR_NONE` on success.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning Yields the current thread until the transmitter-empty interrupt flag (`UART_INTSTS_TXENDIF_Msk`) is set.
+	 * @note Suitable for single-character transmission without DMA overhead.
+	 * @pre `initialize()` must have been called.
+	 * @post The byte has been completely shifted out of the UART transmitter.
+	 * @deprecated None.
 	 */
-	virtual error_t send(int8_t data, uint32_t timeout = 1000);
+	virtual error_t transmit(int8_t data, uint32_t timeout = 1000);
 
 	// Internal system interrupt routine. Do not call from user application.
 	void isr(void);

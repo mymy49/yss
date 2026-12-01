@@ -17,11 +17,13 @@ SECTIONS
   __HEAPSIZE__ = 64 * 1024;
   __SEGGER_RTL_vfprintf = __SEGGER_RTL_vfprintf_int_nwp;
   __SEGGER_RTL_vfscanf = __SEGGER_RTL_vfscanf_int;
-  __CORE0_EL3_STACKSIZE__ = 2 * 1024;
+  /* Core 0 exception-level stack sizes (EL3 expanded to 8 KB for deeper interrupt/driver call stacks) */
+  __CORE0_EL3_STACKSIZE__ = 8 * 1024;
   __CORE0_EL1_STACKSIZE__ = 4 * 1024;
   __CORE0_EL0_STACKSIZE__ = 4 * 1024;
 
-  __CORE1_EL3_STACKSIZE__ = 2 * 1024;
+  /* Core 1 exception-level stack sizes (EL3 expanded to 8 KB to match Core 0) */
+  __CORE1_EL3_STACKSIZE__ = 8 * 1024;
   __CORE1_EL1_STACKSIZE__ = 4 * 1024;
   __CORE1_EL0_STACKSIZE__ = 4 * 1024;
 

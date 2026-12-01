@@ -47,16 +47,16 @@
  * @endcode
  *
  * ### Transmission/Reception Flow
- * 1. Formulate the `dataform_t` struct specifying transaction bit width (Single, Double, Quad), MSB/LSB order, reordering, and data width.
- * 2. Call `transmit()`, `exchange()`, or `receive()` with the dataform configuration and data.
+ * 1. Formulate the `dataform_t` struct specifying transaction bus width & direction (`bitWidthDir_t`), data width, MSB/LSB order, and byte reordering.
+ * 2. Call `transmit()` for write-only single-word output, or `transfer()` for bidirectional/read/write single-word or block transfers.
  *
  * ### Transmission Example
  * @code
  * Quadspi::dataform_t df = {
- *     Quadspi::BIT_WIDTH_QUAD,       // bitWidth
- *     Quadspi::DATA_WIDTH_8BIT,      // dataWidth
- *     Quadspi::BIT_ORDER_MSB,        // bitOrder
- *     Quadspi::BYTE_REORDER_DISABLE  // byteReorder
+ *     Quadspi::BIT_WIDTH_DIR_WRITE_QUAD, // bitWidthDir
+ *     Quadspi::DATA_WIDTH_8BIT,          // dataWidth
+ *     Quadspi::BIT_ORDER_MSB,            // bitOrder
+ *     Quadspi::BYTE_REORDER_DISABLE      // byteReorder
  * };
  * 
  * uint8_t writeCmd = 0x02; // Page Program Command
@@ -93,14 +93,19 @@ public :
 	}clockMode_t;
 
 	/**
-	 * @brief Enumeration for the number of active data lines (bus width).
+	 * @brief Enumeration for active data line bus width, duplex mode, and transfer direction.
 	 */
 	typedef enum
 	{
-		BIT_WIDTH_SINGLE = 0, ///< Single-bit (1-wire) SPI mode (standard SPI)
-		BIT_WIDTH_DOUBLE,     ///< Dual-bit (2-wire) mode (Dual SPI)
-		BIT_WIDTH_QUAD,       ///< Quad-bit (4-wire) mode (Quad SPI / QSPI)
-	}bitWidth_t;
+		BIT_WIDTH_DIR_FULL_SINGLE = 0,     ///< Single-bit (1-wire) full-duplex simultaneous transmit and receive (standard SPI).
+		BIT_WIDTH_DIR_HALF_READ_SINGLE,    ///< Single-bit (1-wire) half-duplex receive (read-only) mode.
+		BIT_WIDTH_DIR_HALF_WRITE_SINGLE,   ///< Single-bit (1-wire) half-duplex transmit (write-only) mode.
+		BIT_WIDTH_DIR_FULL_DOUBLE,         ///< Dual-bit (2-wire) full-duplex mode.
+		BIT_WIDTH_DIR_HALF_READ_DOUBLE,    ///< Dual-bit (2-wire) half-duplex receive (read-only) mode.
+		BIT_WIDTH_DIR_HALF_WRITE_DOUBLE,   ///< Dual-bit (2-wire) half-duplex transmit (write-only) mode.
+		BIT_WIDTH_DIR_READ_QUAD,           ///< Quad-bit (4-wire) receive (read-only) mode.
+		BIT_WIDTH_DIR_WRITE_QUAD           ///< Quad-bit (4-wire) transmit (write-only) mode.
+	}bitWidthDir_t;
 
 	/**
 	 * @brief Enumeration for the number of data bits per QSPI transaction frame.
@@ -174,14 +179,14 @@ public :
 	 * @brief Per-transaction data format specification for QSPI transfers.
 	 *
 	 * @details
-	 * Passed to `transmit()`, `exchange()`, or `receive()` to specify how bits
-	 * are sent/received in that particular transaction (bus width, data width,
-	 * bit order, byte reorder). Different commands (e.g. single-wire command
-	 * byte followed by quad-wire data) require different dataform configurations.
+	 * Passed to `transmit()` or `transfer()` to specify how bits are sent/received
+	 * in that particular transaction (bus width and direction, data width, bit order,
+	 * byte reorder). Different phases of a command (e.g., single-wire opcode followed
+	 * by quad-wire data) require different `dataform_t` configurations.
 	 */
 	typedef struct 
 	{
-		bitWidth_t bitWidth;        ///< Number of active data lines for this transaction (single/dual/quad).
+		bitWidthDir_t bitWidthDir;  ///< Active data line width, duplex mode, and transfer direction.
 		dataWidth_t dataWidth;      ///< Number of bits per data frame in this transaction.
 		bitOrder_t bitOrder;        ///< Bit transmission order (MSB-first or LSB-first).
 		byteReorder_t byteReorder;  ///< Byte reorder (endianness swap) setting for multi-byte frames.
@@ -217,63 +222,54 @@ public :
 	virtual error_t setSpecification(const specification_t &spec) = 0;
 
 	/**
-	 * @brief Transmits a single data word.
+	 * @brief Transfers (exchanges or receives) a single data word using the specified data format.
 	 *
-	 * @param[in] dataform Data format specification for this transaction.
-	 * @param[in] data     Data word to transmit.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @param[in] dataform Constant reference to the per-transaction data format configuration.
+	 * @param[in,out] data Reference to the data word. Supplies the word to transmit on entry and stores the received word on return.
+	 * @return error_t Returns ERROR_NONE on success, or an error code on failure.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning The `dataform` object must persist in memory if pointer-based format caching (`mLastForm`) is used by the driver.
+	 * @note Pass a static or persistent `dataform_t` instance to avoid unnecessary hardware reconfiguration between consecutive transfers.
+	 * @pre `initialize()` and `setSpecification()` must have been called before invoking this method.
+	 * @post `data` is updated with the word received from the QSPI RX register.
+	 * @deprecated None.
 	 */
-	virtual error_t transmit(dataform_t dataform, uint32_t data) = 0;
+	virtual error_t transfer(const dataform_t &dataform, uint32_t &data) = 0;
 
 	/**
-	 * @brief Simultaneously transmits and receives a single data word.
+	 * @brief Transmits a single data word without returning received data.
 	 *
-	 * @param[in]  dataform Data format specification for this transaction.
-	 * @param[out] data     Reference to a variable where the received data word is stored.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @param[in] dataform Constant reference to the per-transaction data format configuration.
+	 * @param[in] data Data word to transmit.
+	 * @return error_t Returns ERROR_NONE on success, or `error_t::WRONG_DIRECTION` if `dataform` is configured for read-only mode.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning Fails with `error_t::WRONG_DIRECTION` if `dataform.bitWidthDir` does not enable transmission (`mTxFlag == false`).
+	 * @note Pass a static or persistent `dataform_t` instance so the driver can skip redundant format register updates.
+	 * @pre `initialize()` and `setSpecification()` must have been called, and `dataform` must enable transmit direction.
+	 * @post The word is shifted out on the QSPI bus and any residual RX FIFO data is cleared.
+	 * @deprecated None.
 	 */
-	virtual error_t exchange(dataform_t dataform, uint32_t &data) = 0;
+	virtual error_t transmit(const dataform_t &dataform, uint32_t data) = 0;
 
 	/**
-	 * @brief Receives a single data word.
+	 * @brief Transfers a block of data (transmit, receive, or full-duplex exchange) using the specified data format.
 	 *
-	 * @param[in]  dataform Data format specification for this transaction.
-	 * @param[out] data     Reference to a variable where the received data word is stored.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @param[in] dataform Constant reference to the per-transaction data format configuration.
+	 * @param[in,out] data Pointer to the data buffer used as TX source, RX destination, or in-place exchange buffer depending on `dataform.bitWidthDir`.
+	 * @param[in] size Number of transfer units (elements matching `dataform.dataWidth`) to transfer.
+	 * @return error_t Returns ERROR_NONE on success, or an error code on failure.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning In full-duplex mode, the buffer pointed to by `data` is overwritten in-place with received data.
+	 *          On cached architectures (e.g., Cortex-A35), ensure the buffer does not share cache lines with unrelated variables.
+	 * @note Transfer direction (TX-only, RX-only, or full-duplex) is determined automatically from `dataform.bitWidthDir`.
+	 * @pre `initialize()` and `setSpecification()` must have been called, and `data` must point to a valid buffer of at least `size` elements.
+	 * @post All `size` transfer units have been transmitted and/or received into `data`, and the QSPI bus is idle.
+	 * @deprecated None.
 	 */
-	virtual error_t receive(dataform_t dataform, uint32_t &data) = 0;
-
-	/**
-	 * @brief Transmits a block of data.
-	 *
-	 * @param[in] dataform Data format specification for this transaction.
-	 * @param[in] data     Pointer to the data payload buffer.
-	 * @param[in] size     Number of bytes to transmit.
-	 * @return error_t Returns ERROR_NONE on success.
-	 */
-	virtual error_t transmit(dataform_t dataform, void *data, uint32_t size) = 0;
-
-	/**
-	 * @brief Simultaneously transmits and receives a block of data.
-	 *
-	 * @details
-	 * The transmitted data buffer is overwritten with the received data in-place.
-	 *
-	 * @param[in,out] data Pointer to the buffer: input data to transmit, output received data.
-	 * @param[in]     size Number of bytes to exchange.
-	 * @return error_t Returns ERROR_NONE on success.
-	 */
-	virtual error_t exchange(dataform_t dataform, void *data, uint32_t size) = 0;
-
-	/**
-	 * @brief Gets the capacity of the connected QSPI device.
-	 *
-	 * @details
-	 * Returns the capacity value last set by `setSpecification()`.
-	 *
-	 * @return uint32_t The device capacity in bytes.
-	 */
-	uint32_t getCapacity(void);
+	virtual error_t transfer(const dataform_t &dataform, void *data, uint32_t size) = 0;
 
 	// The following are internal functions and do not need to be called by the user application.
 	/**
@@ -286,7 +282,9 @@ public :
 protected :
 	uint32_t mCapacity;              ///< Cached capacity of the connected QSPI device in bytes.
 	specification_t *mLastSpec;      ///< Pointer to the last applied device specification.
-	dataform_t *mLastForm;           ///< Pointer to the last applied data format configuration.
+	const dataform_t *mLastForm;     ///< Pointer to the last applied data format configuration.
+	bool mRxFlag;                    ///< Indicates whether reception is enabled by the currently active `dataform_t`.
+	bool mTxFlag;                    ///< Indicates whether transmission is enabled by the currently active `dataform_t`.
 };
 
 #endif

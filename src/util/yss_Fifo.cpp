@@ -9,25 +9,31 @@
 #include <util/Fifo.h>
 #include <std_ext/string.h>
 #include <yss/scheduler.h>
+#include <drv/Drv.h>
 
 /**
- * @details Initializes the FIFO indices (`mHead` and `mTail`) to 0 and sets the internal buffer size
- *          `mSize` to `size + 1` so that one byte slot is always kept open to distinguish between a full
- *          buffer and an empty buffer. Memory is then dynamically allocated from the configured heap
- *          (`lmalloc` for L-heap, `cmalloc` for C-heap, or standard `new uint8_t[]`).
+ * @details Initializes the FIFO indices (`mHead` and `mTail`) to 1 and sets the internal buffer size
+ *          `mSize` to `size + 64` on ARM Cortex-A35 (`YSS__CORE_CA35_H_GENERIC`) to provide a 64-byte
+ *          D-Cache line guard gap, or `size + 1` on other targets to distinguish between full and empty
+ *          states. Memory is then dynamically allocated from the configured heap (`lmalloc` for L-heap,
+ *          `cmalloc` for C-heap, or standard `new uint8_t[]`).
  * @see Fifo::~Fifo()
  * @todo None.
  * @bug None.
  */
 Fifo::Fifo(uint32_t size)
 {
-	// Initialize data pointer and read/write indices to zero
+	// Initialize data pointer to null and set read/write indices to 1 (empty state: mHead == mTail)
 	mData = 0;
-	mHead = 0;
-	mTail = 0;
+	mHead = 1;
+	mTail = 1;
 
-	// Allocate 1 extra byte to prevent full vs. empty ambiguity (mHead == mTail)
+	// Reserve guard bytes to prevent full vs. empty ambiguity (and D-Cache line overlap on Cortex-A35)
+#if defined(YSS__CORE_CA35_H_GENERIC)
+	mSize = size + 64;
+#else
 	mSize = size + 1;
+#endif
 
 	// Free existing buffer if any, then allocate memory from the configured heap
 	if (mData)
@@ -72,11 +78,16 @@ Fifo::~Fifo(void)
  *          In each iteration, it queries `getFreeBufferSize()` to check the available space and returns early
  *          if the buffer becomes full (`freeSize == 0`). Otherwise, it copies the data chunk using `memcpy`,
  *          advances `mHead` and the source pointer, and wraps `mHead` back to 0 when `mHead` reaches `mSize`.
+ *          On ARM Cortex-A35 (`YSS__CORE_CA35_H_GENERIC`), invokes `Drv::cleanDCache()` after each chunk
+ *          and executes `__DSB()` at the end so DMA consumers observe the pushed data in main memory.
  * @see Fifo::push(uint8_t src)
  * @see Fifo::getFreeBufferSize()
+ * @see Drv::cleanDCache()
  * @todo Consider returning the actual number of bytes written when an early return occurs due to `freeSize == 0`.
- * @bug When `mTail > 0` and `mTail <= mHead`, `getFreeBufferSize()` returns the total free capacity across the wrap-around
+ * @bug 1) When `mTail > 0` and `mTail <= mHead`, `getFreeBufferSize()` returns the total free capacity across the wrap-around
  *      boundary rather than the linear space up to `mSize`, which can cause `memcpy(&mData[mHead], ...)` to write past `mData[mSize - 1]`.
+ *      2) On Cortex-A35, `Drv::cleanDCache(&mData[mHead], freeSize)` is called after `mHead` has already been advanced,
+ *      cleaning the region after the newly written bytes rather than the written region itself.
  */
 void Fifo::push(void *src, uint32_t size)
 {
@@ -110,8 +121,18 @@ void Fifo::push(void *src, uint32_t size)
 
 			// Decrement the remaining byte count
 			size -= freeSize;
+
+#if defined(YSS__CORE_CA35_H_GENERIC)
+			// Clean D-Cache lines for DMA coherency on Cortex-A35
+			Drv::cleanDCache(&mData[mHead], freeSize);
+#endif
 		}
 	}
+
+#if defined(YSS__CORE_CA35_H_GENERIC)
+	// Ensure cache maintenance operations complete before returning
+	__DSB();
+#endif
 }
 
 /**
@@ -258,9 +279,11 @@ void Fifo::releaseStoredBuffer(uint32_t size)
 
 /**
  * @details Computes the number of free bytes available for writing into the circular buffer.
- *          Subtracts 1 from the total unallocated slots to preserve the guard byte that prevents
- *          `mHead` from becoming equal to `mTail` when the buffer is full.
+ *          Subtracts 64 bytes on ARM Cortex-A35 (`YSS__CORE_CA35_H_GENERIC`) to preserve a full
+ *          cache-line guard gap, or 1 byte on other targets to prevent `mHead` from becoming
+ *          equal to `mTail` when the buffer is full.
  * @see Fifo::getStoredBufferSize()
+ * @see Fifo::getFreeLinearBufferSize()
  * @see Fifo::push(void *src, uint32_t size)
  * @todo None.
  * @bug None.
@@ -269,11 +292,66 @@ uint32_t Fifo::getFreeBufferSize(void)
 {
 	// If head is at or ahead of tail, available space is (usable capacity - stored bytes)
 	if (mTail <= mHead)
+#if defined(YSS__CORE_CA35_H_GENERIC)
+		return (mSize - 64) - (mHead - mTail);
+#else
 		return (mSize - 1) - (mHead - mTail);
+#endif
+
 	else
-		// If head wrapped behind tail, available space is the gap between head and tail minus 1 guard byte
+		// If head wrapped behind tail, available space is the gap between head and tail minus the guard region
+#if defined(YSS__CORE_CA35_H_GENERIC)
+		return (mTail - mHead) - 64;
+#else
 		return (mTail - mHead) - 1;
+#endif
 }
+
+/**
+ * @details Computes the number of contiguous free bytes writable linearly starting from `&mData[mHead]`
+ *          without wrapping past `mSize`. When `mTail <= mHead`, the linear region extends to `mSize`
+ *          (minus 1 guard byte if `mTail == 0`). When `mTail > mHead`, the linear region is the gap
+ *          between `mHead` and `mTail` minus the guard region (64 bytes on Cortex-A35, 1 byte otherwise).
+ *          Negative results are clamped to 0.
+ * @see Fifo::getFreeBufferSize()
+ * @see Fifo::getStoredLinearBufferSize()
+ * @todo On Cortex-A35 (`YSS__CORE_CA35_H_GENERIC`), consider enforcing the 64-byte guard gap when `mTail <= mHead` and `mTail < 64`.
+ * @bug None.
+ */
+uint32_t Fifo::getFreeLinearBufferSize()
+{
+	int32_t size;
+
+	// If head is at or ahead of tail, compute linear space up to the end of the internal array
+	if (mTail <= mHead)
+	{
+		size = mSize - mHead;
+
+		// Reserve 1 guard byte when tail is at index 0 so wrapping head does not collide with tail
+		if(mTail == 0)
+			size -= 1;
+		
+		// Clamp negative values to zero
+		if(size < 0)
+			size = 0;
+
+		return size;
+	}
+	else
+	{
+		// If head wrapped behind tail, available linear space is the gap between head and tail minus the guard region
+#if defined(YSS__CORE_CA35_H_GENERIC)
+		size = mTail - mHead - 64;
+#else
+		size = mTail - mHead - 1;
+#endif
+		// Clamp negative values to zero when the gap is smaller than the guard region
+		if(size < 0)
+			size = 0;		
+		return size;
+	}
+}
+
 
 /**
  * @details Resets both `mTail` and `mHead` indices to 0, effectively discarding all stored data

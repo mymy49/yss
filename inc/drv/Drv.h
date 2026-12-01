@@ -102,8 +102,62 @@ class Drv : public Mutex
 	 */
 	Drv(void);
 
+	/**
+	 * @brief Cleans the data cache (D-Cache) for the specified memory range.
+	 *
+	 * @param[in] addr Starting address of the memory region to clean.
+	 * @param[in] size Size of the memory region in bytes.
+	 * @return None.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning This function targets 64-byte cache lines on ARMv8-A (e.g., Cortex-A35) architectures
+	 *          and executes inline AArch64 `dc cvac` instructions.
+	 * @note Call this before starting a Memory-to-Peripheral DMA transfer so that dirty cache lines
+	 *       are written back to main memory (Point of Coherency).
+	 * @pre addr must point to a valid cacheable memory region when size > 0.
+	 * @post All 64-byte cache lines covering `[addr, addr + size)` are cleaned to the Point of Coherency.
+	 * @deprecated None.
+	 */
+	static void cleanDCache(void *addr, uint32_t size);
+
+	/**
+	 * @brief Invalidates the data cache (D-Cache) for the specified memory range.
+	 *
+	 * @param[in] addr Starting address of the memory region to invalidate.
+	 * @param[in] size Size of the memory region in bytes.
+	 * @return None.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning Any dirty data residing in the same 64-byte cache lines as `[addr, addr + size)` will be
+	 *          discarded without being written back to main memory. Ensure buffers are cache-line aligned
+	 *          or use `cleanInvalidateDCache()` when sharing cache lines.
+	 * @note Call this after a Peripheral-to-Memory DMA transfer completes so subsequent CPU reads
+	 *       fetch the updated data from main memory rather than stale cache entries.
+	 * @pre addr must point to a valid cacheable memory region when size > 0.
+	 * @post All 64-byte cache lines covering `[addr, addr + size)` are invalidated to the Point of Coherency.
+	 * @deprecated None.
+	 */
+	static void invalidateDCache(void *addr, uint32_t size);
+
+	/**
+	 * @brief Cleans and invalidates the data cache (D-Cache) for the specified memory range.
+	 *
+	 * @param[in] addr Starting address of the memory region to clean and invalidate.
+	 * @param[in] size Size of the memory region in bytes.
+	 * @return None.
+	 * @author Yoon-Ki Hong
+	 * @date 2026-12-02
+	 * @warning This function targets 64-byte cache lines on ARMv8-A (e.g., Cortex-A35) architectures
+	 *          and executes inline AArch64 `dc civac` instructions.
+	 * @note Useful before bidirectional or receive DMA operations on buffers that may contain
+	 *       dirty cache lines or share cache lines with adjacent variables.
+	 * @pre addr must point to a valid cacheable memory region when size > 0.
+	 * @post All 64-byte cache lines covering `[addr, addr + size)` are written back and invalidated.
+	 * @deprecated None.
+	 */
+	static void cleanInvalidateDCache(void *addr, uint32_t size);
+
 protected :
-	void cleanDCache(void *addr, uint32_t size);
 
 private :
 	void (*mClockFunc)(bool en);     ///< Function pointer to control peripheral clock.

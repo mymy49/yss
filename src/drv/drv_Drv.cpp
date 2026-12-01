@@ -99,18 +99,96 @@ Dma* Drv::getIdleDma(void)
 }
 #endif
 
+/**
+ * @details Aligns `addr` down to a 64-byte cache line boundary, issues a full-system Data Synchronization
+ *          Barrier (`dsb sy`), and iterates across every 64-byte cache line covering `[addr, addr + size)`
+ *          executing the AArch64 `dc cvac` (Clean Data Cache by Virtual Address to Point of Coherency)
+ *          instruction. Returns immediately when `size == 0`.
+ * @see Drv::invalidateDCache()
+ * @see Drv::cleanInvalidateDCache()
+ * @todo Consider appending a trailing `dsb sy` after the clean loop so callers do not need to issue one separately.
+ * @bug None.
+ */
 void Drv::cleanDCache(void *addr, uint32_t size)
 {
+	// Nothing to clean if the requested byte count is zero
 	if (size == 0)
 		return;
 
+	// Align the starting address down to the 64-byte D-Cache line boundary
 	const uintptr_t lineSize = 64;
 	uintptr_t start = (uintptr_t)addr & ~(lineSize - 1);
 	uintptr_t end = (uintptr_t)addr + size;
 
+	// Ensure all prior memory writes complete before cleaning cache lines
 	__asm__ volatile("dsb sy" : : : "memory");
 	for (uintptr_t line = start; line < end; line += lineSize)
 	{
+		// Clean each cache line by virtual address to the Point of Coherency (PoC)
 		__asm__ volatile("dc cvac, %0" : : "r"(line) : "memory");
 	}
+}
+
+/**
+ * @details Aligns `addr` down to a 64-byte cache line boundary, issues a `dsb sy`, invalidates each
+ *          64-byte cache line covering `[addr, addr + size)` using the AArch64 `dc ivac` (Invalidate
+ *          Data Cache by Virtual Address to Point of Coherency) instruction, and finishes with a
+ *          trailing `dsb sy` so subsequent CPU reads observe memory written by DMA.
+ * @see Drv::cleanDCache()
+ * @see Drv::cleanInvalidateDCache()
+ * @todo None.
+ * @bug None.
+ */
+void Drv::invalidateDCache(void *addr, uint32_t size)
+{
+	// Nothing to invalidate if the requested byte count is zero
+	if (size == 0)
+		return;
+
+	// Align the starting address down to the 64-byte D-Cache line boundary
+	const uintptr_t lineSize = 64;
+	uintptr_t start = (uintptr_t)addr & ~(lineSize - 1);
+	uintptr_t end = (uintptr_t)addr + size;
+
+	// Synchronize prior memory operations before invalidating cache lines
+	__asm__ volatile("dsb sy" : : : "memory");
+	for (uintptr_t line = start; line < end; line += lineSize)
+	{
+		// Invalidate each cache line by virtual address to the Point of Coherency (PoC)
+		__asm__ volatile("dc ivac, %0" : : "r"(line) : "memory");
+	}
+	// Ensure all invalidations complete before any subsequent CPU loads
+	__asm__ volatile("dsb sy" : : : "memory");
+}
+
+/**
+ * @details Aligns `addr` down to a 64-byte cache line boundary, issues a `dsb sy`, cleans and invalidates
+ *          every 64-byte cache line covering `[addr, addr + size)` using the AArch64 `dc civac`
+ *          (Clean and Invalidate Data Cache by Virtual Address to Point of Coherency) instruction,
+ *          and completes with a trailing `dsb sy`.
+ * @see Drv::cleanDCache()
+ * @see Drv::invalidateDCache()
+ * @todo None.
+ * @bug None.
+ */
+void Drv::cleanInvalidateDCache(void *addr, uint32_t size)
+{
+	// Nothing to clean and invalidate if the requested byte count is zero
+	if (size == 0)
+		return;
+
+	// Align the starting address down to the 64-byte D-Cache line boundary
+	const uintptr_t lineSize = 64;
+	uintptr_t start = (uintptr_t)addr & ~(lineSize - 1);
+	uintptr_t end = (uintptr_t)addr + size;
+
+	// Synchronize prior memory accesses before cache maintenance
+	__asm__ volatile("dsb sy" : : : "memory");
+	for (uintptr_t line = start; line < end; line += lineSize)
+	{
+		// Clean and invalidate each cache line by virtual address to the Point of Coherency (PoC)
+		__asm__ volatile("dc civac, %0" : : "r"(line) : "memory");
+	}
+	// Ensure all clean-and-invalidate operations finish before continuing
+	__asm__ volatile("dsb sy" : : : "memory");
 }

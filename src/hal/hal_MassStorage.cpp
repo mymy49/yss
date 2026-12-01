@@ -7,6 +7,3 @@
 
 #include <hal/MassStorage.h>
 
-namespace sac
-{
-}
