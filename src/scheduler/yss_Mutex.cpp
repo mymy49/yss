@@ -48,10 +48,10 @@ Mutex::Mutex(void)
 
 uint32_t Mutex::lock(void)
 {
+#if __YSS_MUTEX_DEBUG__
+	// Capture the caller's return address (Link Register) to track the current lock holder
+	// when diagnosing deadlocks or watchdog timeouts in a debugger.
 	void *lr = __builtin_return_address(0);
-
-#if YSS__CORE_COUNT > 1
-	semaphore::lockMutex();
 #endif
 
 #if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE)
@@ -65,6 +65,11 @@ uint32_t Mutex::lock(void)
 	// 1. Atomically issue a ticket number using PRIMASK preservation.
 	uint32_t primask = __getCoreInterruptStatus();
 	__disable_irq();
+
+#if YSS__CORE_COUNT > 1
+	semaphore::lockMutex();
+#endif
+
 	uint32_t num = mWaitNum++;
 	__setCoreInterruptStatus(primask);
 
@@ -79,7 +84,9 @@ uint32_t Mutex::lock(void)
 #if YSS__CORE_COUNT > 1
 		semaphore::unlockMutex();
 #endif
+
 		thread::yield(); // Relinquish remaining time slice to allow other threads to run[cite: 2].
+
 #if YSS__CORE_COUNT > 1
 		semaphore::lockMutex();
 #endif
@@ -90,7 +97,11 @@ uint32_t Mutex::lock(void)
 	if (mIrqNum >= 0)
 		__disableInterrupt(mIrqNum);
 
+#if __YSS_MUTEX_DEBUG__
+	// Store the caller's return address as a function pointer so debuggers
+	// automatically resolve and display the symbol name of the lock holder.
 	mLinkRegister = (void (*)(void))lr;
+#endif
 
 #if YSS__CORE_COUNT > 1
 		semaphore::unlockMutex();
@@ -118,7 +129,10 @@ void Mutex::unlock(void)
 		__enableInterrupt(mIrqNum); // Restore the peripheral IRQ as lock ownership is released[cite: 2, 6].
 
 	mCurrentNum++; // Advance ticket counter to hand over ownership to the next waiter[cite: 2, 6].
-	mLinkRegister = nullptr;
+
+#if __YSS_MUTEX_DEBUG__
+	mLinkRegister = nullptr; // Clear the recorded lock holder address upon release.
+#endif
 	__setCoreInterruptStatus(primask);
 
 	// 2. Allow thread removal operations to resume[cite: 2].

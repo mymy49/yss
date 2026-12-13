@@ -16,6 +16,8 @@
 #include <stdint.h>
 #include <drv/peripheral.h>
 
+#define __YSS_MUTEX_DEBUG__		false
+
 class Mutex
 {
 public:
@@ -84,10 +86,16 @@ public:
 	void initializeMutex(void);
 
 private:
-	uint32_t mWaitNum, mCurrentNum;
+	volatile uint32_t mWaitNum, mCurrentNum;
 	IRQn_Type mIrqNum;
 	static bool mInit;
+
+#if __YSS_MUTEX_DEBUG__
+	/// @brief Return address (Link Register) of the caller currently holding the mutex.
+	/// @note Stored as a function pointer so debuggers automatically resolve the symbol
+	///       name when diagnosing deadlocks or watchdog timeouts. Cleared to nullptr on unlock().
 	void (*mLinkRegister)(void);
+#endif
 };
 
 #endif
