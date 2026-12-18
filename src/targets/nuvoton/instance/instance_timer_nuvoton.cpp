@@ -247,12 +247,12 @@ static const Drv::setup_t gDrvTimer2Setup =
 	getTimer2ClockFrequency	//uint32_t (*getClockFunc)(void);
 };
 
-static const Timer::setup_t gTimer2Setup = 
+static const NuvotonTmr::setup_t gTimer2Setup = 
 {
-	(YSS_RUNTIME_TIMER_Dev*)TIMER2	// YSS_RUNTIME_TIMER_Dev *dev;
+	TIMER2
 };
 
-Timer timer2(gDrvTimer2Setup, gTimer2Setup);
+NuvotonTmr timer2(gDrvTimer2Setup, gTimer2Setup);
 
 extern "C"
 {
@@ -329,12 +329,12 @@ static const Drv::setup_t gDrvTimer3Setup =
 	getTimer3ClockFrequency	//uint32_t (*getClockFunc)(void);
 };
 
-static const Timer::setup_t gTimer3Setup = 
+static const NuvotonTmr::setup_t gTimer3Setup = 
 {
-	(YSS_RUNTIME_TIMER_Dev*)TIMER3	// YSS_RUNTIME_TIMER_Dev *dev;
+	TIMER3
 };
 
-Timer timer3(gDrvTimer3Setup, gTimer3Setup);
+NuvotonTmr timer3(gDrvTimer3Setup, gTimer3Setup);
 
 extern "C"
 {

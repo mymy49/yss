@@ -95,7 +95,7 @@ error_t NuvotonQuadspi::setSpecification(const specification_t &spec)
 	
 	// Disable QSPI and wait until the controller confirms it has entered the disabled state
 	mDev->CTL &= ~QSPI_CTL_SPIEN_Msk;
-	while (mDev->STATUS & QSPI_STATUS_SPIENSTS_Msk)
+	while (mDev->STATUS & QSPI_STATUS_QSPIENSTS_Msk)
 			;
 
 	// Compute the minimum clock divider (ceiling) that keeps bus frequency <= spec.maxFrequncy
@@ -223,15 +223,19 @@ void NuvotonQuadspi::updateForm(const dataform_t &dataform)
 	ctl |= ((dataform.dataWidth + 8 & 0x1F) << QSPI_CTL_DWIDTH_Pos) | (dataform.bitOrder << QSPI_CTL_LSB_Pos) | (dataform.byteReorder << QSPI_CTL_REORDER_Pos);
 
 	// Wait until QSPI disable takes effect before writing the new CTL value
-	while (mDev->STATUS & QSPI_STATUS_SPIENSTS_Msk)
+	while (mDev->STATUS & QSPI_STATUS_QSPIENSTS_Msk)
 		;
 
 	// Commit new control register value and wait for any internal FIFO/TXRX reset to clear
 	mDev->CTL = ctl;
 	__DSB();
+#if defined(__MA35H0_FAMILY)
 	while (mDev->STATUS & (QSPI_STATUS_FIFOCLR_Msk | QSPI_STATUS_TXRXRST_Msk))
 	    ;
-
+#else
+	while (mDev->STATUS & QSPI_STATUS_TXRXRST_Msk)
+	    ;
+#endif
 	// Re-enable QSPI and cache the applied dataform pointer
 	mDev->CTL |= QSPI_CTL_SPIEN_Msk;
 
@@ -267,7 +271,7 @@ void NuvotonQuadspi::updateForm(const dataform_t &dataform)
 
 	// Synchronize and wait until hardware confirms QSPI is enabled and ready
 	__DSB();
-	while (!(mDev->STATUS & QSPI_STATUS_SPIENSTS_Msk))
+	while (!(mDev->STATUS & QSPI_STATUS_QSPIENSTS_Msk))
 		;
 }
 

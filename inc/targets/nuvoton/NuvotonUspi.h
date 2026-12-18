@@ -41,7 +41,7 @@ class NuvotonUspi : public Spi
 	 * @param[in] config Configuration settings for the USCI SPI peripheral.
 	 * @return error_t Returns an error code (ERROR_NONE on success).
 	 */
-	virtual error_t initialize(config_t config);
+	error_t initialize(config_t config) override;
 
 	/**
 	 * @brief Configures target device communication specifications.
@@ -50,7 +50,7 @@ class NuvotonUspi : public Spi
 	 * @param[in] spec Pointer to target device specification settings.
 	 * @return error_t Returns an error code (ERROR_NONE on success).
 	 */
-	virtual error_t setSpecification(const specification_t &spec);
+	error_t setSpecification(const specification_t &spec) override;
 	
 	/**
 	 * @brief Enables or disables the USCI SPI protocol logic.
@@ -64,7 +64,7 @@ class NuvotonUspi : public Spi
 	 *
 	 * @param[in] data Data word to send.
 	 */
-	virtual void send(uint32_t data);
+	void send(uint32_t data) override;
 	
 	/**
 	 * @brief Sends a data block using DMA.
@@ -73,7 +73,7 @@ class NuvotonUspi : public Spi
 	 * @param[in] size Size of the data block to send.
 	 * @return error_t Returns an error code (ERROR_NONE on success).
 	 */
-	virtual error_t send(void *src, int32_t  size);
+	error_t send(void *src, int32_t  size, uint32_t timeout = 1000) override;
 
 	/**
 	 * @brief Exchanges a single word of data synchronously (Full-Duplex).
@@ -81,7 +81,7 @@ class NuvotonUspi : public Spi
 	 * @param[in] data Data word to send.
 	 * @return uint32_t Received data word.
 	 */
-	virtual uint32_t exchange(uint32_t data);
+	uint32_t exchange(uint32_t data) override;
 
 	/**
 	 * @brief Exchanges a data block using DMA (Full-Duplex).
@@ -90,7 +90,7 @@ class NuvotonUspi : public Spi
 	 * @param[in] size Size of the data block in bytes.
 	 * @return error_t Returns an error code (ERROR_NONE on success).
 	 */
-	virtual error_t exchange(void *des, int32_t size);
+	error_t exchange(void *des, int32_t size, uint32_t timeout = 1000) override;
 
 	// Internal system configurations. Do not call from user application.
 	struct setup_t

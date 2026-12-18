@@ -13,6 +13,7 @@
 #include <targets/nuvoton/NuvotonUspi.h>
 #include <yss/scheduler.h>
 #include <yss/reg.h>
+#include <util/Timeout.h>
 
 #pragma GCC optimize("O1")
 
@@ -107,32 +108,49 @@ void NuvotonUspi::enable(bool en)
 	setBitData(mDev->PROTCTL, en, USPI_PROTCTL_PROTEN_Pos);
 }
 
-error_t NuvotonUspi::send(void *src, int32_t  size)
+error_t NuvotonUspi::send(void *src, int32_t  size, uint32_t timeout)
 {
+	Timeout tout(timeout);
+
 	if(size == 0)
 		return error_t::ERROR_NONE;
 	
 	mTxDma->transfer(mTxDmaInfo, src, size);
-
+	
 	while (mDev->PROTSTS & USPI_PROTSTS_BUSY_Msk)
+	{
+		if(tout.isTimeout())
+			return error_t::TIMEOUT;
+
 		thread::yield();
+	}
 
 	return error_t::ERROR_NONE;
 }
 
-error_t NuvotonUspi::exchange(void *des, int32_t  size)
+error_t NuvotonUspi::exchange(void *des, int32_t  size, uint32_t timeout)
 {
+	Timeout tout(timeout);
+
 	if(size == 0)
 		return error_t::ERROR_NONE;
 	
 	while(~mDev->BUFSTS & USPI_BUFSTS_RXEMPTY_Msk)
+	{
 		mDev->RXDAT;
+		if(tout.isTimeout())
+			return error_t::TIMEOUT;
+	}
 
 	mRxDma->ready(mRxDmaInfo, des, size);
 	mTxDma->transfer(mTxDmaInfo, des, size);
 
 	while (mDev->PROTSTS & USPI_PROTSTS_BUSY_Msk)
+	{
 		thread::yield();
+		if(tout.isTimeout())
+			return error_t::TIMEOUT;
+	}
 
 	return error_t::ERROR_NONE;
 }

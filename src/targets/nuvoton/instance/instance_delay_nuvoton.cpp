@@ -81,7 +81,7 @@ void initializeDelayTimer(void)
 {
 	uint32_t clk, reg;
 
-#if defined(HSE_CLOCK_FREQ)
+#if defined(HXT_CLOCK_FREQ)
 
 	// Switch timer clock source to HXT
 	reg = CLK->CLKSEL1;

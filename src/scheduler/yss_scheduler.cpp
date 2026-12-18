@@ -22,7 +22,6 @@
 #include <yss/instance.h>
 #include <drv/Timer.h>
 #include <string.h>
-#include <lib_helpers.h>
 
 #pragma GCC optimize("O1")
 
@@ -559,7 +558,7 @@ void delayUs(uint32_t delayTime)
 #if defined(YSS__CORE_CA35_H_GENERIC)
 	if(gActivatedThreadCount > YSS__CORE_COUNT  && gDelayCount < MAX_THREAD && delayTime > 500)
 #else
-	if(gDelayCount < MAX_THREAD && delayTime > 500)
+	if(gDelayCount < MAX_THREAD && delayTime > 500  && gActivatedThreadCount > 1)
 #endif
 	{
 		int32_t index;
@@ -688,7 +687,7 @@ void waitForSignal(uint32_t timeout)
 #if defined(YSS__CORE_CA35_H_GENERIC)
 	if(gActivatedThreadCount > YSS__CORE_COUNT && gDelayCount < MAX_THREAD)
 #else
-	if(gDelayCount < MAX_THREAD)
+	if(gDelayCount < MAX_THREAD  && gActivatedThreadCount > 1)
 #endif
 	{
 		int32_t index;
@@ -757,7 +756,7 @@ void waitForSignal(uint32_t timeout)
 		semaphore::unlockSchedule();
 		__enable_irq();
 
-		while(thread->waitingForSignalPendingFlag);
+		while(!thread->waitingForSignalPendingFlag);
 	}
 
 	__setCoreInterruptStatus(primask);

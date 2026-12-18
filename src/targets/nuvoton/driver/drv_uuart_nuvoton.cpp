@@ -123,7 +123,7 @@ error_t NuvotonUuart::changeBaudrate(int32_t baud)
 	return error_t::ERROR_NONE;
 }
 
-error_t NuvotonUuart::send(void *src, int32_t  size, uint32_t timeout)
+error_t NuvotonUuart::transmit(void *src, int32_t  size, uint32_t timeout)
 {
 	if(size == 0)
 		return error_t::ERROR_NONE;
@@ -136,7 +136,7 @@ error_t NuvotonUuart::send(void *src, int32_t  size, uint32_t timeout)
 	return error_t::ERROR_NONE;
 }
 
-error_t NuvotonUuart::send(int8_t data, uint32_t timeout)
+error_t NuvotonUuart::transmit(int8_t data, uint32_t timeout)
 {
 	mDev->PROTSTS = UUART_PROTSTS_TXENDIF_Msk;
 

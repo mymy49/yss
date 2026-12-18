@@ -102,9 +102,7 @@ void initializeSystemTime(void)
 	SYS->RLKTZS = 0x16;
 	SYS->RLKTZS = 0x88;
 #elif defined(__M480_FAMILY) || defined(__M4xx_FAMILY) || defined(__M25x_FAMILY)
-	SYS->REGLCTL = 0x59;
-	SYS->REGLCTL = 0x16;
-	SYS->REGLCTL = 0x88;
+
 #endif
 	//RUNTIME_DEV->CTL |= TIMER_CTL_ICEDEBUG_Msk;
 

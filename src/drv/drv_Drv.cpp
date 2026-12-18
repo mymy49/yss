@@ -111,6 +111,7 @@ Dma* Drv::getIdleDma(void)
  */
 void Drv::cleanDCache(void *addr, uint32_t size)
 {
+#if defined(YSS__CORE_CA35_H_GENERIC)
 	// Nothing to clean if the requested byte count is zero
 	if (size == 0)
 		return;
@@ -127,6 +128,7 @@ void Drv::cleanDCache(void *addr, uint32_t size)
 		// Clean each cache line by virtual address to the Point of Coherency (PoC)
 		__asm__ volatile("dc cvac, %0" : : "r"(line) : "memory");
 	}
+#endif
 }
 
 /**
@@ -141,6 +143,8 @@ void Drv::cleanDCache(void *addr, uint32_t size)
  */
 void Drv::invalidateDCache(void *addr, uint32_t size)
 {
+#if defined(YSS__CORE_CA35_H_GENERIC)
+
 	// Nothing to invalidate if the requested byte count is zero
 	if (size == 0)
 		return;
@@ -159,6 +163,7 @@ void Drv::invalidateDCache(void *addr, uint32_t size)
 	}
 	// Ensure all invalidations complete before any subsequent CPU loads
 	__asm__ volatile("dsb sy" : : : "memory");
+#endif
 }
 
 /**
@@ -173,6 +178,7 @@ void Drv::invalidateDCache(void *addr, uint32_t size)
  */
 void Drv::cleanInvalidateDCache(void *addr, uint32_t size)
 {
+#if defined(YSS__CORE_CA35_H_GENERIC)
 	// Nothing to clean and invalidate if the requested byte count is zero
 	if (size == 0)
 		return;
@@ -191,4 +197,5 @@ void Drv::cleanInvalidateDCache(void *addr, uint32_t size)
 	}
 	// Ensure all clean-and-invalidate operations finish before continuing
 	__asm__ volatile("dsb sy" : : : "memory");
+#endif
 }
