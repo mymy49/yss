@@ -22,6 +22,9 @@
 #include <yss/instance.h>
 #include <drv/Timer.h>
 #include <string.h>
+#if defined(YSS__CORE_CA35_H_GENERIC)
+#include <lib_helpers.h>
+#endif
 
 #pragma GCC optimize("O1")
 

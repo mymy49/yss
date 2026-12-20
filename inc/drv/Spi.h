@@ -192,7 +192,7 @@ public:
    *
    * @param[in] data The data byte to transmit.
    */
-  virtual void send(uint32_t data) = 0;
+  virtual void transmit(uint32_t data) = 0;
 
   /**
    * @brief Transmits a block of data.
@@ -202,7 +202,7 @@ public:
    * @param[in] size The size of the data payload in bytes.
    * @return error_t Returns ERROR_NONE on success.
    */
-  virtual error_t send(void *src, int32_t size, uint32_t timeout = 1000) = 0;
+  virtual error_t transmit(void *src, int32_t size, uint32_t timeout = 1000) = 0;
 
   /**
    * @brief Transmits and receives a single byte of data simultaneously.

@@ -164,17 +164,6 @@ public :
 	Sdmmc(const Drv::setup_t &drvConfig);
 
 	/**
-	 * @brief Initializes the SDMMC peripheral hardware.
-	 *
-	 * @details
-	 * Configures the SDMMC peripheral clocks, GPIO, and internal DMA.
-	 * Must be called before any card operations (connect, read, write).
-	 *
-	 * @return error_t Returns ERROR_NONE on success.
-	 */
-	virtual error_t initialize(void) = 0;
-
-	/**
 	 * @brief Checks whether a card is physically detected in the slot.
 	 *
 	 * @details

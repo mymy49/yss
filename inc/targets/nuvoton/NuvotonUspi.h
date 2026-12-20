@@ -64,7 +64,7 @@ class NuvotonUspi : public Spi
 	 *
 	 * @param[in] data Data word to send.
 	 */
-	void send(uint32_t data) override;
+	void transmit(uint32_t data) override;
 	
 	/**
 	 * @brief Sends a data block using DMA.
@@ -73,7 +73,7 @@ class NuvotonUspi : public Spi
 	 * @param[in] size Size of the data block to send.
 	 * @return error_t Returns an error code (ERROR_NONE on success).
 	 */
-	error_t send(void *src, int32_t  size, uint32_t timeout = 1000) override;
+	error_t transmit(void *src, int32_t  size, uint32_t timeout = 1000) override;
 
 	/**
 	 * @brief Exchanges a single word of data synchronously (Full-Duplex).

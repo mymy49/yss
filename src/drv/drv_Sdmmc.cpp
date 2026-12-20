@@ -185,6 +185,8 @@ error_t Sdmmc::connect(void)
 
 	// CMD0 (SD card reset)
 	result = sendCmd(CMD0_GO_IDLE_STATE, 0, RESPONSE_NO_R);
+	if(result != error_t::ERROR_NONE)
+		goto error_handler;
 
 	thread::delay(100);
 

@@ -207,17 +207,29 @@ uint8_t Fat32DirectoryEntry::getTargetAttribute(void)
 
 uint32_t Fat32DirectoryEntry::translateUtf16ToUtf8(const char *utf16)
 {
-	uint32_t utf8;
-	uint16_t *buf = (uint16_t*)utf16;
+	if(utf16 == nullptr)
+		return 0;
 
-	if(*buf <= 0x7F)
+	// Read 16-bit little-endian UTF-16 safely without unaligned access
+	const uint8_t *p = (const uint8_t*)utf16;
+	uint32_t ch = p[0] | ((uint32_t)p[1] << 8);
+	uint32_t utf8;
+
+	if(ch <= 0x7F)
 	{
-		utf8 = *buf;
+		// 1-byte UTF-8: 0xxxxxxx
+		utf8 = ch;
+	}
+	else if(ch <= 0x7FF)
+	{
+		// 2-byte UTF-8: 110xxxxx 10xxxxxx
+		utf8 = 0xC080 | ((ch << 2) & 0x1F00) | (ch & 0x003F);
 	}
 	else
 	{
-		utf8 = 0xe08080 | ((*buf << 4) & 0x0F0000);
-		utf8 |= ((*buf << 2) & 0x003F00) | (*buf & 0x00003F);
+		// 3-byte UTF-8: 1110xxxx 10xxxxxx 10xxxxxx
+		utf8 = 0xE08080 | ((ch << 4) & 0x0F0000)
+		     | ((ch << 2) & 0x003F00) | (ch & 0x00003F);
 	}
 
 	return utf8;
@@ -225,15 +237,22 @@ uint32_t Fat32DirectoryEntry::translateUtf16ToUtf8(const char *utf16)
 
 uint32_t Fat32DirectoryEntry::translateMixedUtf16ToUtf8(const char *utf16)
 {
+	if(utf16 == nullptr)
+		return 0;
+
+	const uint8_t *buf = (const uint8_t*)utf16;
 	uint32_t utf8;
-	uint8_t *buf = (uint8_t*)utf16;
-	
-	if(*buf <= 0x7F)
-		utf8 = *buf;
+
+	if(buf[0] <= 0x7F)
+	{
+		utf8 = buf[0];
+	}
 	else
 	{
-		utf8 = 0xe08080 | ((*(uint16_t*)buf << 4) & 0x0F0000);
-		utf8 |= ((*(uint16_t*)buf << 2) & 0x003F00) | (*(uint16_t*)buf & 0x00003F);
+		// Read 16-bit little-endian value safely without unaligned access
+		uint32_t ch = buf[0] | ((uint32_t)buf[1] << 8);
+		utf8 = 0xE08080 | ((ch << 4) & 0x0F0000)
+		     | ((ch << 2) & 0x003F00) | (ch & 0x00003F);
 	}
 
 	return utf8;
@@ -253,165 +272,106 @@ uint16_t Fat32DirectoryEntry::translateUtf8ToUtf16(const char *utf8)
 
 error_t Fat32DirectoryEntry::getTargetName(void *des, uint32_t size)
 {
-	char *cdes = (char*)des, *csrc;
-	uint32_t used;
+	if(des == nullptr || size == 0)
+		return error_t::BUFFER_SIZE;
+
+	char *cdes = (char*)des;
+	const char *csrc;
+	uint32_t used = 0;
 	uint32_t utf8;
+
+	// Append 1~3 byte UTF-8 character while reserving 1 byte for null terminator
+	auto appendUtf8 = [&](uint32_t code) -> bool
+	{
+		if(code <= 0x7F)
+		{
+			if(used + 1 >= size)
+				return false;
+			*cdes++ = (char)code;
+			used += 1;
+		}
+		else if(code <= 0xFFFF)
+		{
+			if(used + 2 >= size)
+				return false;
+			*cdes++ = (char)(code >> 8);
+			*cdes++ = (char)code;
+			used += 2;
+		}
+		else
+		{
+			if(used + 3 >= size)
+				return false;
+			*cdes++ = (char)(code >> 16);
+			*cdes++ = (char)(code >> 8);
+			*cdes++ = (char)code;
+			used += 3;
+		}
+		return true;
+	};
 
 	// If there is no long file name sequence, fall back to short name extraction.
 	if(mLfnCount == 0)
 		goto extractShortName;
 
 	// Extract the long file name across the saved LFN entries.
-	used = 0;
-	for(int32_t  j=0;j<mLfnCount;j++)
+	for(int32_t j = 0; j < mLfnCount; j++)
 	{
-		csrc = mLfn[j].name1;
-		for(int32_t  i=0;i<5;i++)
+		struct { const char *ptr; int32_t len; } segments[3] =
 		{
-			utf8 = translateUtf16ToUtf8(csrc);
-			csrc += 2;
+			{ mLfn[j].name1, 5 },
+			{ mLfn[j].name2, 6 },
+			{ mLfn[j].name3, 2 }
+		};
 
-			if(utf8 == 0)
-			{
-				// End of the long file name sequence, terminate the result string.
-				*cdes = 0;
-				return error_t::ERROR_NONE;
-			}
-			else if(utf8 < 0x80) // ASCII code
-			{
-				if(used+1 >= size)
-					goto extractShortName;
-
-				used++;
-				*cdes++ = utf8;
-			}
-			else // Unicode
-			{
-				used += 3;
-				*cdes++ = utf8 >> 16;
-				*cdes++ = utf8 >> 8;
-				*cdes++ = utf8;
-			}
-		}
-
-		csrc = mLfn[j].name2;
-		for(int32_t  i=0;i<6;i++)
+		for(int32_t s = 0; s < 3; s++)
 		{
-			utf8 = translateUtf16ToUtf8(csrc);
-			csrc += 2;
-
-			if(utf8 == 0)
+			csrc = segments[s].ptr;
+			for(int32_t i = 0; i < segments[s].len; i++)
 			{
-				*cdes = 0;
-				return error_t::ERROR_NONE;
-			}
-			else if(utf8 < 0x80) // ASCII code
-			{
-				if(used+1 >= size)
-					goto extractShortName;
-
-				used++;
-				*cdes++ = utf8;
-			}
-			else // Unicode
-			{
-				if(used+3 >= size)
-					goto extractShortName;
-
-				used += 3;
-				*cdes++ = utf8 >> 16;
-				*cdes++ = utf8 >> 8;
-				*cdes++ = utf8;
-			}
-
-		}
-
-		csrc = mLfn[j].name3;
-		for(int32_t  i=0;i<2;i++)
-		{
-			utf8 = translateUtf16ToUtf8(csrc);
-			csrc += 2;
-
-			if(utf8 == 0)
-			{
-				*cdes = 0;
-				return error_t::ERROR_NONE;
-			}
-			else if(utf8 < 0x80) // ASCII code
-			{
-				if(used+1 >= size)
-					goto extractShortName;
-	
-				used++;
-				*cdes++ = utf8;
-				
-				if(j+1 == mLfnCount && i == 1)
+				// Check for 0x0000 terminator or 0xFFFF LFN padding
+				const uint8_t *p = (const uint8_t*)csrc;
+				uint16_t raw = p[0] | ((uint16_t)p[1] << 8);
+				if(raw == 0x0000 || raw == 0xFFFF)
 				{
 					*cdes = 0;
 					return error_t::ERROR_NONE;
 				}
-			}
-			else // Unicode
-			{
-				if(used >= size)
+
+				utf8 = translateUtf16ToUtf8(csrc);
+				csrc += 2;
+
+				if(!appendUtf8(utf8))
 					goto extractShortName;
-
-				used += 3;
-				*cdes++ = utf8 >> 16;
-				*cdes++ = utf8 >> 8;
-				*cdes++ = utf8;
-
-				if(j+1 == mLfnCount && i == 1)
-				{
-					*cdes = 0;
-					return error_t::ERROR_NONE;
-				}
 			}
 		}
 	}
 
-extractShortName :
+	*cdes = 0;
+	return error_t::ERROR_NONE;
+
+extractShortName:
 	// Fall back to the short file name entry if long name extraction is not available.
 	csrc = mEntryBuffer[mIndex].name;
 	cdes = (char*)des;
 	used = 0;
 
-	for(int32_t  i=0;i<8 && *csrc;i++)
+	for(int32_t i = 0; i < 8 && *csrc; i++)
 	{
 		utf8 = translateMixedUtf16ToUtf8(csrc);
-
 		if(utf8 == 0)
-		{
-			if(used >= size)
-				goto extractShortName;
+			break;
 
+		if(!appendUtf8(utf8))
+		{
 			*cdes = 0;
-			return error_t::ERROR_NONE;
+			return error_t::BUFFER_SIZE;
 		}
-		else if(utf8 < 0x80) // 아스키 코드
-		{
-			csrc += 1;
-			if(used >= size)
-				goto extractShortName;
 
-			used++;
-			*cdes++ = utf8;
-		}
-		else // Unicode
-		{
-			if(used >= size)
-				goto extractShortName;
-
-			csrc += 2;
-			used += 3;
-			*cdes++ = utf8 >> 16;
-			*cdes++ = utf8 >> 8;
-			*cdes++ = utf8;
-		}
+		csrc += (utf8 <= 0x7F) ? 1 : 2;
 	}
 
 	*cdes = 0;
-	
 	return error_t::ERROR_NONE;
 }
 
@@ -660,7 +620,7 @@ error_t Fat32DirectoryEntry::insertEntry(uint8_t lfnLen, DirectoryEntry *src)
 		result = mCluster->increaseDataSectorIndex();
 		if(result == error_t::NO_DATA)
 		{
-			// 마지막 엔트리에서 비워진 다음 섹터가 없다면 클러스터 하나 추가
+			// Allocate a new cluster if no free sector remains after the last entry
 			result = append();
 			if(result != error_t::ERROR_NONE)
 				return result;

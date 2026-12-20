@@ -108,7 +108,7 @@ void NuvotonUspi::enable(bool en)
 	setBitData(mDev->PROTCTL, en, USPI_PROTCTL_PROTEN_Pos);
 }
 
-error_t NuvotonUspi::send(void *src, int32_t  size, uint32_t timeout)
+error_t NuvotonUspi::transmit(void *src, int32_t  size, uint32_t timeout)
 {
 	Timeout tout(timeout);
 
@@ -168,7 +168,7 @@ uint32_t NuvotonUspi::exchange(uint32_t data)
 	return mDev->RXDAT;
 }
 
-void NuvotonUspi::send(uint32_t data)
+void NuvotonUspi::transmit(uint32_t data)
 {
 	*(uint32_t*)&mDev->TXDAT = data;
 	while (mDev->PROTSTS & USPI_PROTSTS_BUSY_Msk)

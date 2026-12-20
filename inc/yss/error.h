@@ -71,6 +71,7 @@ enum error_t
 	DIVIDE_BY_ZERO,
 	FUNCTION_CODE_EMPTY,
 	WRONG_INPUT_RANGE,
+	DATA_ERROR,                     ///< Data transfer or data error token received from device.
 	WRONG_DIRECTION,                ///< Transfer direction does not match the configured peripheral mode.
 
 	// FAT File System Errors
@@ -88,8 +89,6 @@ enum error_t
 	WRONG_DIRECTORY_PATH,           ///< Invalid directory path structure.
 	FILE_NOT_OPENED,                ///< File is not opened.
 	END_OF_FILE,                    ///< End of file reached.
-
-	// SD Memory Errors
 	BAD_SECTOR,                     ///< Bad sector encountered.
 	NOT_DIRECTORY,                  ///< Requested item is not a directory.
 	SAME_FILE_NAME_EXIST,           ///< Same file name already exists.
@@ -100,6 +99,14 @@ enum error_t
 	DATA_CRC_FAIL,                  ///< Data CRC failed.
 	SDCARD_NOT_ABLE,                ///< SD Card state not applicable or disabled.
 	UNSUPPORTED_RESPONSE_TYPE,      ///< Response type is unsupported.
+	PARAMETER_ERROR,                ///< SD R1 parameter error (argument out of allowed range).
+	ADDRESS_ERROR,                  ///< SD R1 address error (misaligned address for block length).
+	ERASE_SEQUENCE_ERROR,           ///< SD R1 erase sequence error (invalid order of erase commands).
+	COMM_CRC_ERROR,                 ///< SD R1 command CRC check failed.
+	ILLEGAL_COMMAND,                ///< SD R1 illegal or unsupported command code.
+	ERASE_RESET,                    ///< SD R1 erase sequence was cleared before executing.
+	SDSC_NOT_SUPPORTED,             ///< Standard-capacity SDSC card is not supported.
+	UNSUPPORTED_VOLATEGE,           ///< Host supply voltage is outside the card's supported OCR range.
 
 	// CLOCK Configuration Errors
 	SYSCLK_SRC_IS_PLL,              ///< System clock source is PLL.

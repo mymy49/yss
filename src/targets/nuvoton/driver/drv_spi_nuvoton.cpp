@@ -131,7 +131,7 @@ error_t NuvotonSpi::initialize(config_t config)
 	return error_t::ERROR_NONE;
 }
 
-error_t NuvotonSpi::send(void *src, int32_t  size, uint32_t timeout)
+error_t NuvotonSpi::transmit(void *src, int32_t  size, uint32_t timeout)
 {
 	uint64_t endTime = runtime::getUsec() + ++timeout * 1000 - 500;
 
@@ -148,8 +148,14 @@ error_t NuvotonSpi::send(void *src, int32_t  size, uint32_t timeout)
 
 	while (mDev->STATUS & SPI_STATUS_BUSY_Msk)
 		thread::yield();
-
+	
+	// Flush residual dummy bytes from RX FIFO and disable PDMA after TX-only transfer
+	mDev->FIFOCTL |= SPI_FIFOCTL_RXFBCLR_Msk;
 	mDev->PDMACTL = 0;
+
+	// Wait until hardware confirms the RX FIFO is empty
+	while(~mDev->STATUS & SPI_STATUS_RXEMPTY_Msk)
+		;
 	
 	if(runtime::getUsec() >= endTime)
 		return error_t::TIMEOUT;
@@ -194,11 +200,16 @@ uint32_t NuvotonSpi::exchange(uint32_t data)
 	return mDev->RX;
 }
 
-void NuvotonSpi::send(uint32_t data)
+void NuvotonSpi::transmit(uint32_t data)
 {
 	*(uint32_t*)&mDev->TX = data;
 	while (mDev->STATUS & SPI_STATUS_BUSY_Msk)
 		thread::yield();
+
+	// Clear RX FIFO so the discarded full-duplex RX word does not corrupt subsequent reads
+	mDev->FIFOCTL |= SPI_FIFOCTL_RXFBCLR_Msk;
+	while(~mDev->STATUS & SPI_STATUS_RXEMPTY_Msk)
+		;
 }
 
 void NuvotonSpi::isr(void)
