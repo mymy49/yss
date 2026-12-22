@@ -109,14 +109,18 @@ void *hmalloc(uint32_t size)
 }
 
 /**
- * @details Reads the chunk-size metadata word preceding @p addr to add the reclaimed bytes
- *          back to `gFreeSpace`, then calls C standard `free()`. Intentionally omits internal
- *          locking so callers can batch operations under `lockHmalloc()`/`unlockHmalloc()`.
- * @bug Dereferences `((uint32_t*)addr)[-1]` unconditionally without checking for `addr == nullptr`.
+ * @details Returns immediately if @p addr is `nullptr`. Otherwise reads the chunk-size metadata
+ *          word preceding @p addr to add the reclaimed bytes back to `gFreeSpace`, then calls C
+ *          standard `free()`. Intentionally omits internal locking so callers can batch
+ *          operations under `lockHmalloc()`/`unlockHmalloc()`.
  * @see lockHmalloc(), unlockHmalloc(), hmalloc()
  */
 void hfree(void *addr)
 {
+	// Ignore null pointer deallocation safely.
+	if(addr == nullptr)
+		return;
+
 	// Retrieve the stored allocation size from the metadata header preceding addr.
 	uint32_t *size = &((uint32_t*)addr)[-1];
 	gFreeSpace += *size;
@@ -183,15 +187,18 @@ void *operator new(size_t size)
 }
 
 /**
- * @details Thread-safe global C++ `operator delete` implementation. Acquires the heap lock,
+ * @details Thread-safe global C++ `operator delete` implementation. Returns immediately if
+ *          `pt == nullptr` as required by the C++ standard; otherwise acquires the heap lock,
  *          credits the chunk header size back to `gFreeSpace`, frees the block via `free()`,
  *          and releases the lock.
- * @bug Does not guard against `pt == nullptr` before reading `((uint32_t*)pt)[-1]` (C++ requires
- *      `operator delete(nullptr)` to be a no-op).
  * @see operator new(), lockHmalloc(), unlockHmalloc()
  */
 void operator delete(void *pt) noexcept 
 {
+	// Deleting a null pointer is a guaranteed no-op in C++.
+	if(pt == nullptr)
+		return;
+
 	lockHmalloc();
 	// Reclaim the allocated block size recorded immediately before pt.
 	uint32_t *size = &((uint32_t*)pt)[-1];
@@ -201,15 +208,18 @@ void operator delete(void *pt) noexcept
 }
 
 /**
- * @details Thread-safe global C++ array `operator delete[]` implementation. Acquires the heap
- *          lock, credits the chunk header size back to `gFreeSpace`, frees the block via
- *          `free()`, and releases the lock.
- * @bug Does not guard against `pt == nullptr` before reading `((uint32_t*)pt)[-1]` (C++ requires
- *      `operator delete[](nullptr)` to be a no-op).
+ * @details Thread-safe global C++ array `operator delete[]` implementation. Returns immediately
+ *          if `pt == nullptr` as required by the C++ standard; otherwise acquires the heap lock,
+ *          credits the chunk header size back to `gFreeSpace`, frees the block via `free()`,
+ *          and releases the lock.
  * @see operator new[](), lockHmalloc(), unlockHmalloc()
  */
 void operator delete[](void *pt) noexcept 
 {
+	// Deleting a null pointer is a guaranteed no-op in C++.
+	if(pt == nullptr)
+		return;
+
 	lockHmalloc();
 	// Reclaim the allocated block size recorded immediately before pt.
 	uint32_t *size = &((uint32_t*)pt)[-1];
