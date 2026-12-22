@@ -8,6 +8,7 @@
 /**
  * @file Trigger.h
  * @brief Trigger base class for scheduler-managed one-shot execution.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_TRIGGER_CLASS__H_
@@ -17,80 +18,67 @@
 #include <yss/error.h>
 
 /**
- * @brief Abstract base class for a trigger object.
- *
- * A Trigger executes a user-defined trigger() method once when runTrigger()
- * is called. The trigger must be activated with activateTrigger() before
- * it can be run, and it is removed from the scheduler with
- * deactivateTriger() when it is no longer needed.
+ * @class Trigger
+ * @brief Abstract base class encapsulating a scheduler-managed one-shot trigger task.
+ * @author Yoon-Ki Hong
+ * @note
+ * Derived classes override `trigger()` to implement a one-shot action that runs in its own
+ * thread context whenever `runTrigger()` is called (including from an ISR). The trigger
+ * must first be registered with `activateTrigger()` and can be released with `deactivateTriger()`.
+ * After each execution of `trigger()` finishes, the task automatically returns to a dormant state.
  */
 class Trigger
 {
 public:
 	/**
-	 * @brief Construct a new Trigger object with an inactive trigger ID.
-	 *
-	 * @details Initializes mId to 0 (invalid) so that activateTrigger() knows
-	 *          the trigger has not yet been registered with the scheduler.
+	 * @brief Construct a new Trigger object in the inactive state (`mId = 0`).
+	 * @author Yoon-Ki Hong
 	 */
 	Trigger(void);
 	
 	/**
-	 * @brief One-shot trigger action.
-	 *
-	 * @details Derived classes implement this method to perform the trigger action.
-	 *          The method is invoked once by the internal adapter after the trigger has
-	 *          been activated and trigger::run() has been called.  After trigger()
-	 *          returns, the trigger becomes dormant again until the next runTrigger().
+	 * @brief One-shot trigger action implemented by derived classes.
+	 * @note Executed once per `runTrigger()` invocation in thread context; automatically
+	 *       returns to the dormant state upon completion.
+	 * @author Yoon-Ki Hong
 	 */
 	virtual void trigger(void) = 0;
 
 	/**
-	 * @brief Activate the trigger in the scheduler.
-	 *
-	 * @details Registers the trigger with the scheduler via trigger::add(), passing an
-	 *          internal adapter function and @c this as the argument.  If the trigger
-	 *          is already active (mId != 0), the registration is skipped to prevent
-	 *          duplicate entries.  The stack is allocated but the trigger remains dormant
-	 *          until runTrigger() is called.
-	 *
-	 * @param stackSize Stack size to allocate for the trigger, in bytes.
-	 * @return error_t Returns ERROR_NONE on success or FAILED_TRIGGER_ADDING on failure.
+	 * @brief Register and allocate stack resources for this trigger in the scheduler.
+	 * @param[in] stackSize Stack size to allocate for the trigger, in bytes (default: 512).
+	 * @return `error_t::ERROR_NONE` on success, or `error_t::FAILED_TRIGGER_ADDING` on failure.
+	 * @note The trigger remains dormant until `runTrigger()` is invoked. Calling this method
+	 *       when already active is a safe no-op.
+	 * @author Yoon-Ki Hong
 	 */
 	error_t activateTrigger(uint32_t stackSize = 512);
 
 	/**
-	 * @brief Deactivate the trigger and remove it from the scheduler.
-	 *
-	 * @details Calls trigger::remove() to free the scheduler slot and its associated
-	 *          stack memory, then resets mId to 0 so that activateTrigger() can be
-	 *          called again if the trigger needs to be re-registered later.
-	 *          Has no effect if the trigger was never activated (mId == 0).
+	 * @brief Deactivate the trigger and release its scheduler slot and stack memory.
+	 * @post Resets `mId` to 0 so `activateTrigger()` can re-register it later.
+	 * @note Safe to call if the trigger was never activated.
+	 * @author Yoon-Ki Hong
 	 */
 	void deactivateTriger(void);
 
 	/**
-	 * @brief Execute the trigger once.
-	 *
-	 * @details Calls trigger::run() to rebuild the trigger's initial exception frame and
-	 *          enqueue it in the scheduler's pending-signal queue.  The trigger will
-	 *          execute the derived class trigger() method the next time the scheduler
-	 *          selects it.  Has no effect if the trigger has not been activated (mId <= 0).
+	 * @brief Schedule the trigger for a single execution.
+	 * @pre `activateTrigger()` must have succeeded prior to calling this method.
+	 * @note Safe to call from both thread and ISR contexts. Ignored if inactive or already running.
+	 * @author Yoon-Ki Hong
 	 */
 	void runTrigger(void);
 
 	/**
-	 * @brief Get the trigger identifier assigned by the scheduler.
-	 *
-	 * @details Returns the raw trigger ID stored in mId.  The value is 0 if the trigger
-	 *          has not been activated, or negative if activation failed.
-	 *
-	 * @return triggerId_t Trigger ID, or 0 if the trigger is not active.
+	 * @brief Retrieve the scheduler-assigned trigger identifier.
+	 * @return Positive trigger ID if active, 0 if inactive, or a negative value if activation failed.
+	 * @author Yoon-Ki Hong
 	 */
 	triggerId_t getTriggerId(void);
 
 private:
-	triggerId_t mId;
+	triggerId_t mId; ///< Scheduler trigger identifier (0 when inactive).
 };
 
 #endif

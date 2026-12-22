@@ -1,10 +1,7 @@
 #include <hal/NandFlashMemory.h>
 #include <string.h>
 
-/**
- * @file hal_NandFlashMemory.cpp
- * @brief Implementation of the abstract NandFlashMemory HAL base class.
- */
+// Implementation of the abstract NandFlashMemory HAL base class.
 
 /**
  * @details Zero-initializes the cached NAND geometry members (`mBlockCount`, `mPageCount`, `mPageSize`)

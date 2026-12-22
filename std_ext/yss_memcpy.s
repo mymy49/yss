@@ -16,48 +16,47 @@
 	.section .text, "ax"
 
 /**
- * @fn memcpy
- * @brief High-performance memory block copy routine optimized for ARM Cortex-M.
+ * @details ARM Cortex-M3/M4/M7 Thumb-2 implementation of memcpy().
+ *          Checks 4-byte alignment of both source and destination pointers:
+ *          - When both pointers are 4-byte aligned, copies 256-byte chunks via 16 unrolled
+ *            LDMIA/STMIA pairs (16 bytes per pair), using a PC-relative jump into the unrolled
+ *            block for sizes below 256 bytes, followed by 8/4/2/1-byte tail handling.
+ *          - When either pointer is unaligned, copies 128-byte chunks via 32 unrolled hardware-
+ *            supported unaligned LDR/STR pairs (4 bytes per pair) and finishes trailing bytes.
  *
- * @details
- * This function copies a block of memory. It checks the 4-byte alignment of the source
- * and destination pointers. If aligned, it copies in large blocks (up to 256 bytes) using LDMIA/STMIA.
- * Otherwise, it uses unaligned word accesses in blocks of up to 128 bytes.
- *
- * Note: Unlike standard memcpy, this function returns the updated (advanced) destination address
- * in register r0.
- *
- * Register Map:
- *   r0 : Destination pointer (advanced as copy progresses)
- *   r1 : Source pointer (advanced as copy progresses)
- *   r2 : Number of bytes remaining to be copied
- *   r3-r6 : Temp registers used for block copies
+ *          Register map:
+ *          - r0: Destination pointer (advanced as bytes are written)
+ *          - r1: Source pointer (advanced as bytes are read)
+ *          - r2: Remaining byte count
+ *          - r3-r6: Scratch / transfer registers
+ * @bug Unlike standard C memcpy(), r0 is not preserved and returns the advanced end-of-copy
+ *      destination pointer instead of the original destination address.
  */
 memcpy:
-	push {r3-r6}
-	// Check word alignment (lower 2 bits of source OR destination)
-	orr r3, r0, r1
-	ands r3, 0x3
-	bne unalignedHanler      // Branch if either address is not 4-byte aligned
+	push {r3-r6}             // Save working registers on the stack
+	// Check 4-byte alignment of both destination (r0) and source (r1)
+	orr r3, r0, r1           // Combine lower address bits of both pointers
+	ands r3, 0x3             // Test bits [1:0] for non-zero misalignment
+	bne unalignedHanler      // Branch to unaligned word copy path if either pointer is unaligned
 
 repeat:
-	// Process large block copies (256-byte chunks)
-	movs r4, #256
-	subs r3, r2, r4
-	bge greater              // Jump to copy 256 bytes if size >= 256
+	// Process large aligned block copies in 256-byte chunks
+	movs r4, #256            // Block chunk size = 256 bytes
+	subs r3, r2, r4          // Compare remaining size with 256
+	bge greater              // Copy a full 256-byte chunk if size >= 256
 	
-	// Duff's Device-like branch table jumping trick for sizes < 256
-	ands r3, r2, #0xf        // Save remaining bytes modulo 16
-	bic r2, #0xf             // Align size to 16-byte boundary
-	subs r4, r4, r2          // Calculate instruction offset: offset = 256 - (size & ~15)
-	lsrs r4, r4, #2          // Divide offset by 4 (each ldmia/stmia pair takes 8 bytes, so 2 instructions)
-	adds r4, r4, #2          // Adjust PC target offset
-	movs r2, r3              // Restore remaining bytes modulo 16 to r2
-	add pc, pc, r4           // Branch into the middle of the greater loop block copy
+	// Computed jump into the unrolled LDMIA/STMIA sequence for sizes < 256 bytes
+	ands r3, r2, #0xf        // Save remaining tail bytes modulo 16
+	bic r2, #0xf             // Round size down to a 16-byte multiple
+	subs r4, r4, r2          // Bytes to skip = 256 - (size & ~15)
+	lsrs r4, r4, #2          // Convert skipped bytes to Thumb instruction byte offset (4 bytes per 16-byte pair)
+	adds r4, r4, #2          // Skip past the 'subs r2, #256' instruction at 'greater'
+	movs r2, r3              // Restore tail remainder (< 16 bytes) into r2
+	add pc, pc, r4           // Jump directly to the matching LDMIA/STMIA pair
 
 greater:
-	subs r2, #256
-	// Unrolled block copy: 16 pairs of LDMIA/STMIA copy 256 bytes (16 bytes per pair)
+	subs r2, #256            // Deduct 256 bytes from remaining count
+	// Unrolled block copy: 16 pairs of LDMIA/STMIA transfer 256 bytes (16 bytes per pair)
 	ldmia   R1!,{R3-R6}
 	stmia   R0!,{R3-R6}
 	ldmia   R1!,{R3-R6}
@@ -91,62 +90,62 @@ greater:
 	ldmia   R1!,{R3-R6}
 	stmia   R0!,{R3-R6}
 	movs r4, #16
-	subs r3, r2, r4
-	bge repeat               // If remaining size >= 16 bytes, repeat aligned copy
-	movs r2, r2
-	beq finish               // Done if exactly 0 bytes remaining
+	subs r3, r2, r4          // Check if at least 16 bytes still remain
+	bge repeat               // Loop back for another aligned block if remaining >= 16
+	movs r2, r2              // Update flags to test for zero remaining bytes
+	beq finish               // Exit immediately if no bytes remain
 
-	// Copy 8-byte chunk if possible
+	// Copy 8-byte tail chunk if remaining >= 8
 	subs r3, r2, #8
-	blt sub4
-	ldmia   R1!,{R3-R4}
-	stmia   R0!,{R3-R4}
-	subs r2, #8
+	blt sub4                 // Skip to 4-byte tail if < 8 bytes remain
+	ldmia   R1!,{R3-R4}      // Load 2 words (8 bytes) from source
+	stmia   R0!,{R3-R4}      // Store 2 words (8 bytes) to destination
+	subs r2, #8              // Deduct 8 bytes from remaining count
 
 sub4:
-	// Copy 4-byte word if possible
+	// Copy 4-byte word if remaining >= 4
 	subs r3, r2, #4
-	blt sub2
-	ldr r3, [r1], #4
-	str r3, [r0], #4
-	subs r2, #4
+	blt sub2                 // Skip to 2-byte tail if < 4 bytes remain
+	ldr r3, [r1], #4         // Load 1 word and advance source by 4
+	str r3, [r0], #4         // Store 1 word and advance destination by 4
+	subs r2, #4              // Deduct 4 bytes from remaining count
 
 sub2:
-	// Copy 2-byte halfword if possible
+	// Copy 2-byte halfword if remaining >= 2
 	subs r3, r2, #2
-	blt sub1
-	ldrh r3, [r1], #2
-	strh r3, [r0], #2
-	subs r2, #2
+	blt sub1                 // Skip to 1-byte tail if < 2 bytes remain
+	ldrh r3, [r1], #2        // Load 1 halfword and advance source by 2
+	strh r3, [r0], #2        // Store 1 halfword and advance destination by 2
+	subs r2, #2              // Deduct 2 bytes from remaining count
 
 sub1:
-	// Copy final 1-byte character if possible
+	// Copy final 1-byte remainder if remaining == 1
 	movs r2, r2
-	beq finish
-	ldrb r3, [r1], #1
-	strb r3, [r0], #1
+	beq finish               // Exit if 0 bytes remain
+	ldrb r3, [r1], #1        // Load final byte from source
+	strb r3, [r0], #1        // Store final byte to destination
 
 finish:
-	pop {r3-r6}
-	bx lr
+	pop {r3-r6}              // Restore saved working registers
+	bx lr                    // Return to caller
 
 unalignedHanler:
-	// Unaligned copy handler using unaligned LDR/STR instructions
-	movs r4, #128
-	subs r3, r2, r4
-	bge greaterUnaligned     // Jump to copy 128 bytes if size >= 128
+	// Unaligned copy path relying on Cortex-M3/M4/M7 hardware unaligned LDR/STR support
+	movs r4, #128            // Unaligned chunk size = 128 bytes
+	subs r3, r2, r4          // Compare remaining size with 128
+	bge greaterUnaligned     // Copy a full 128-byte chunk if size >= 128
 
-	// Branch table jumping trick for unaligned sizes < 128
-	ands r3, r2, #0x3        // Save remaining bytes modulo 4
-	bic r2, #0x3             // Align size to 4-byte boundary
-	subs r4, r4, r2          // Calculate instruction offset: offset = 128 - (size & ~3)
-	lsls r4, r4, #1          // Multiply offset by 2 (each LDR/STR pair takes 4 instructions/8 bytes)
-	movs r2, r3              // Restore remaining bytes modulo 4 to r2
-	add pc, pc, r4           // Branch into the middle of greaterUnaligned copy loop
+	// Computed jump into the unrolled LDR/STR sequence for unaligned sizes < 128 bytes
+	ands r3, r2, #0x3        // Save remaining tail bytes modulo 4
+	bic r2, #0x3             // Round size down to a 4-byte multiple
+	subs r4, r4, r2          // Bytes to skip = 128 - (size & ~3)
+	lsls r4, r4, #1          // Convert skipped bytes to instruction byte offset (8 bytes per 4-byte LDR/STR pair)
+	movs r2, r3              // Restore tail remainder (< 4 bytes) into r2
+	add pc, pc, r4           // Jump directly into the matching LDR/STR pair
 
 greaterUnaligned:
-	subs r2, #128
-	// Unrolled unaligned word copies (32 LDR/STR instruction pairs)
+	subs r2, #128            // Deduct 128 bytes from remaining count
+	// Unrolled unaligned word copies: 32 LDR/STR pairs transfer 128 bytes (4 bytes per pair)
 	ldr r3, [r1], #4
 	str r3, [r0], #4
 	ldr r3, [r1], #4
@@ -212,9 +211,9 @@ greaterUnaligned:
 	ldr r3, [r1], #4
 	str r3, [r0], #4
 	movs r4, #4
-	subs r3, r2, r4
-	bhi unalignedHanler      // Loop back to copy another 128/4 bytes
-	b sub4                   // Process remaining <4 bytes
+	subs r3, r2, r4          // Check if more than 4 bytes still remain
+	bhi unalignedHanler      // Loop back for another unaligned block if remaining > 4
+	b sub4                   // Handle remaining 0..4 bytes via shared tail path
 
 	.endfunc
 #endif

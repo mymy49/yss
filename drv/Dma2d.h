@@ -7,7 +7,8 @@
 
 /**
  * @file Dma2d.h
- * @brief DMA2D (Chrom-Art Accelerator) driver class header file.
+ * @brief DMA2D (Chrom-Art Accelerator) 2D graphics driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_DMA2D__H_
@@ -29,23 +30,25 @@ typedef volatile uint32_t	YSS_DMA2D_Peri;
 
 #include "Drv.h"
 #include <yss/error.h>
-#include <gui/util.h>
+#include <yss/Size.h>
 #include <yss/scheduler.h>
 
 /**
  * @class Dma2d
- * @brief Driver class for the DMA2D graphic accelerator.
- * 
- * @details
- * This driver class provides interface functions to perform accelerated 2D graphics
- * operations, such as color filling, copying/transferring image buffers, color space conversion,
- * alpha blending, and character rendering.
+ * @brief Driver class for the hardware DMA2D (Chrom-Art) 2D graphic accelerator.
+ *
+ * Inherits from `Drv` and accelerates 2D framebuffer operations in hardware, including
+ * solid rectangular fills, pixel-format conversion and block copies, layer alpha blending,
+ * and anti-aliased glyph/character rendering. Operations execute asynchronously and can
+ * be synchronized via `waitUntilComplete()` and `isr()`.
+ *
+ * @author Yoon-Ki Hong
  */
 class Dma2d : public Drv
 {
-	YSS_DMA2D_Peri *mPeri;             ///< Pointer to the hardware DMA2D instance.
-	threadId_t  mThreadId;             ///< Thread ID of the waiting thread.
-	bool mCompleteFlag, mErrorFlag;    ///< Transfer complete and error status flags.
+	YSS_DMA2D_Peri *mPeri;             ///< Pointer to the hardware DMA2D register block.
+	threadId_t  mThreadId;             ///< Thread ID of the thread waiting for transfer completion.
+	bool mCompleteFlag, mErrorFlag;    ///< Transfer completion and hardware error flags set by `isr()`.
 
   public:
 	
@@ -55,37 +58,37 @@ class Dma2d : public Drv
 	 */
 	struct setup_t
 	{
-		YSS_DMA2D_Peri *peri;      ///< Pointer to the DMA2D hardware register structure.
+		YSS_DMA2D_Peri *peri;      ///< Pointer to the DMA2D hardware register block.
 	};
 
 	/**
 	 * @struct FillConfig
-	 * @brief Configuration structure for color filling operations.
+	 * @brief Configuration structure for solid-color rectangular fill operations.
 	 */
 	struct FillConfig
 	{
 		void *address;             ///< Destination buffer start address.
-		uint32_t color;            ///< The color value to fill the buffer with.
-		uint8_t colorMode;         ///< Destination color format mode.
-		int16_t destinationOffset; ///< Line offset (padding) of the destination buffer.
-		Size_t size;               ///< Dimensions of the target area.
+		uint32_t color;            ///< Color value used to fill the destination rectangle.
+		uint8_t colorMode;         ///< Destination pixel color format mode.
+		int16_t destinationOffset; ///< Destination line stride offset (pixels skipped per row).
+		Size size;                 ///< Width and height of the rectangular fill area.
 	};
 
 	/**
 	 * @struct CopyConfig
-	 * @brief Configuration structure for image block copying operations.
+	 * @brief Configuration structure for rectangular image copy operations.
 	 */
 	struct CopyConfig
 	{
-		void *sourceAddress;          ///< Source buffer address.
-		uint16_t sourceOffset;        ///< Line offset of the source buffer.
-		uint8_t sourceColorMode;      ///< Source color format mode.
+		void *sourceAddress;          ///< Source buffer start address.
+		uint16_t sourceOffset;        ///< Source line stride offset (pixels skipped per row).
+		uint8_t sourceColorMode;      ///< Source pixel color format mode.
 
-		void *destinationAddress;     ///< Destination buffer address.
-		uint16_t destinationOffset;   ///< Line offset of the destination buffer.
-		uint8_t destinationColorMode; ///< Destination color format mode.
+		void *destinationAddress;     ///< Destination buffer start address.
+		uint16_t destinationOffset;   ///< Destination line stride offset (pixels skipped per row).
+		uint8_t destinationColorMode; ///< Destination pixel color format mode.
 
-		Size_t size;                  ///< Dimensions of the image block.
+		Size size;                    ///< Width and height of the image block.
 	};
 
 	/**
@@ -94,45 +97,48 @@ class Dma2d : public Drv
 	 */
 	struct BlendConfig
 	{
-		void *sourceAddress;          ///< Background/foreground source layer address.
-		uint16_t sourceOffset;        ///< Line offset of the source layer.
-		uint8_t sourceColorMode;      ///< Color format mode of the source layer.
+		void *sourceAddress;          ///< Foreground source layer address.
+		uint16_t sourceOffset;        ///< Line stride offset of the source layer.
+		uint8_t sourceColorMode;      ///< Pixel color format mode of the source layer.
 
-		void *destinationAddress;     ///< Destination output/background layer address.
-		uint16_t destinationOffset;   ///< Line offset of the destination layer.
-		uint8_t destinationColorMode; ///< Color format mode of the destination layer.
+		void *destinationAddress;     ///< Background and output destination layer address.
+		uint16_t destinationOffset;   ///< Line stride offset of the destination layer.
+		uint8_t destinationColorMode; ///< Pixel color format mode of the destination layer.
 
-		Size_t size;                  ///< Dimensions of the blending area.
+		Size size;                    ///< Width and height of the blending region.
 	};
 
 	/**
 	 * @struct DrawCharConfig
-	 * @brief Configuration structure for rendering glyphs/characters.
+	 * @brief Configuration structure for rendering font glyphs/characters.
 	 */
 	struct DrawCharConfig
 	{
-		void *sourceAddress;          ///< Font glyph texture source address.
-		uint16_t sourceOffset;        ///< Line offset of the glyph texture.
-		uint8_t sourceColorMode;      ///< Color format mode of the glyph texture.
+		void *sourceAddress;          ///< Font glyph alpha-map source address.
+		uint16_t sourceOffset;        ///< Line stride offset of the glyph texture.
+		uint8_t sourceColorMode;      ///< Pixel color format mode of the glyph texture.
 
 		void *destinationAddress;     ///< Destination framebuffer address.
-		uint16_t destinationOffset;   ///< Line offset of the destination framebuffer.
-		uint8_t destinationColorMode; ///< Color format mode of the destination framebuffer.
+		uint16_t destinationOffset;   ///< Line stride offset of the destination framebuffer.
+		uint8_t destinationColorMode; ///< Pixel color format mode of the destination framebuffer.
 
-		Size_t size;                  ///< Dimensions of the character block.
-		uint32_t color;               ///< Foregound color to draw the character.
+		Size size;                    ///< Width and height of the character glyph box.
+		uint32_t color;               ///< Foreground color used to draw the character.
 	};
 
 	/**
-	 * @brief Constructor for the Dma2d class.
-	 * 
-	 * @param[in] drvSetup The base driver setup configuration.
-	 * @param[in] config The DMA2D peripheral hardware setup.
+	 * @brief Constructs a Dma2d driver instance using setup structures.
+	 * @param[in] drvSetup Base `Drv` hardware setup configuration.
+	 * @param[in] config DMA2D peripheral hardware setup configuration.
 	 */
 	Dma2d(const Drv::setup_t drvSetup, const setup_t config);
 
 	/**
-	 * @brief Legacy constructor for the Dma2d class.
+	 * @brief Legacy constructor for the Dma2d driver.
+	 * @param[in] peri Pointer to the DMA2D hardware peripheral registers.
+	 * @param[in] clockFunc Callback to enable or disable the peripheral clock.
+	 * @param[in] nvicFunc Callback to enable or disable the peripheral interrupt.
+	 * @deprecated Prefer `Dma2d(const Drv::setup_t, const setup_t)`.
 	 */
 	Dma2d(YSS_DMA2D_Peri *peri, void (*clockFunc)(bool en), void (*nvicFunc)(bool en));
 
@@ -143,48 +149,43 @@ class Dma2d : public Drv
 
 	/**
 	 * @brief Fills a rectangular area in memory with a solid color.
-	 * 
 	 * @param[in] config Fill configuration parameters.
 	 */
 	void fill(FillConfig &config);
 
 	/**
-	 * @brief Copies an image block from source to destination without blending.
-	 * 
+	 * @brief Copies a rectangular image block from source to destination without blending.
 	 * @param[in] config Copy configuration parameters.
 	 */
 	void copy(CopyConfig &config);
 
 	/**
-	 * @brief Blends a source foreground layer onto a destination background layer.
-	 * 
+	 * @brief Alpha-blends a source foreground layer onto a destination background layer.
 	 * @param[in] config Blend configuration parameters.
 	 */
 	void blend(BlendConfig &config);
 
 	/**
-	 * @brief Copies an image block from source to destination with blending.
-	 * 
+	 * @brief Copies a rectangular image block from source to destination with alpha blending.
 	 * @param[in] config Copy configuration parameters.
 	 */
 	void copyWithBlending(CopyConfig &config);
 
 	/**
-	 * @brief Draws a character/glyph on a destination surface using a glyph map source.
-	 * 
-	 * @param[in] config Draw character configuration parameters.
+	 * @brief Renders a character glyph onto a destination surface using a glyph source map.
+	 * @param[in] config Draw-character configuration parameters.
 	 */
 	void drawCharacter(DrawCharConfig &config);
 
 	/**
-	 * @brief Yields the calling thread until the current DMA2D operation is complete.
-	 * 
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Yields the calling thread until the active DMA2D transfer finishes or errors.
+	 * @return `error_t::ERROR_NONE` on success, or an error code if a transfer error occurred.
 	 */
 	error_t waitUntilComplete(void);
 
 	/**
-	 * @brief Interrupt service routine for the DMA2D controller.
+	 * @brief Interrupt service routine handler for the DMA2D peripheral.
+	 * @warning System function — called from the hardware DMA2D interrupt vector only.
 	 */
 	void isr(void);
 };

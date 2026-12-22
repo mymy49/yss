@@ -8,58 +8,7 @@
 /**
  * @file Sdram.h
  * @brief SDRAM (Synchronous Dynamic Random-Access Memory) controller driver class header file.
- *
- * @details
- * This driver provides an interface for configuring the external SDRAM controller
- * (FMC Bank 5/6) found on STM32F4xx and STM32F7xx devices. Once initialized,
- * the SDRAM appears as a transparent memory-mapped region to the CPU and DMA
- * controllers, and no further driver interaction is needed for normal read/write
- * operations.
- *
- * ### Supported Targets
- * - STM32F446xx, STM32F429xx, STM32F767xx, STM32F746xx → `FMC_Bank5_6_TypeDef`
- *
- * On unsupported targets `YSS_DRV_SDRAM_UNSUPPORTED` is defined and the class
- * body is excluded from compilation.
- *
- * ### Initialization Flow
- * 1. Configure all SDRAM GPIO pins (address, data, control) as alternative
- *    functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the FMC peripheral using `enableClock()`.
- * 3. Call `initialize()` with the target SDRAM bank number and a
- *    `specification_t` struct describing the device timing and geometry.
- * 4. After initialization, the SDRAM address space can be accessed as
- *    a normal C pointer (e.g. `uint16_t *sdram = (uint16_t *)0xC0000000`).
- *
- * ### Initialization Example
- * @code
- * Sdram::specification_t spec =
- * {
- *     8,          // columnAddress   : 8-bit column address
- *     12,         // rowAddress      : 12-bit row address
- *     16,         // dbusWidth       : 16-bit data bus width
- *     4,          // internalBank    : 4 internal banks
- *     3,          // casLatency      : CAS latency of 3 cycles
- *     100000000,  // maxFrequency    : 100 MHz maximum clock
- *     2,          // tMrd            : Load Mode Register to Active delay (cycles)
- *     70,         // tXsr            : Exit Self-Refresh to Active (ns)
- *     42,         // tRas            : Active to Precharge minimum time (ns)
- *     63,         // tRc             : Row Cycle time (ns)
- *     2,          // tWr             : Write Recovery time (cycles)
- *     18,         // tRp             : Precharge to Active time (ns)
- *     18,         // tRcd            : Active to Read/Write time (ns)
- *     0,          // tOh             : Output hold time (ns)
- *     0,          // tAc             : Access time (ns)
- *     64,         // tRefresh        : Refresh period (ms)
- *     4096,       // numOfRow        : Number of rows (for refresh counter calculation)
- *     false,      // writeProtection : Disable write protection
- *     false,      // burstRead       : Disable burst read
- *     0x0231      // mode            : Mode register value
- * };
- *
- * sdram.enableClock();
- * sdram.initialize(1, spec, SystemCoreClock);
- * @endcode
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_SDRAM__H_
@@ -84,82 +33,82 @@ typedef FMC_Bank5_6_TypeDef	YSS_SDRAM_Peri; ///< FMC Bank 5/6 peripheral type fo
 
 /**
  * @class Sdram
- * @brief Driver class for the external SDRAM memory controller.
+ * @brief Driver class for the STM32 FMC external SDRAM memory controller (Bank 5/6).
  *
- * @details
- * Configures the FMC (Flexible Memory Controller) Bank 5/6 to interface with
- * an external SDRAM chip. After `initialize()` completes successfully, the
- * SDRAM device is accessible as a contiguous memory-mapped region beginning
- * at the address assigned to the configured FMC bank by the MCU memory map.
+ * Inherits from `Drv` and configures the Flexible Memory Controller (FMC) Bank 5/6
+ * geometry, timing registers, SDRAM initialization command sequence (precharge all,
+ * auto-refresh, load mode register), and auto-refresh counter. After `initialize()`
+ * succeeds, external SDRAM is transparently memory-mapped for direct CPU and DMA access.
  *
- * All timing parameters in `specification_t` must be derived from the SDRAM
- * datasheet and the actual FMC clock frequency; incorrect values may cause
- * data corruption or hardware lockup.
+ * ### Initialization Example
+ * @code
+ * Sdram::specification_t spec = {
+ *     8, 12, 16, 4, 3, 100000000,
+ *     2, 70, 42, 63, 2, 18, 18, 0, 0,
+ *     64, 4096, false, false, 0x0231
+ * };
+ *
+ * sdram.enableClock();
+ * sdram.initialize(1, spec, SystemCoreClock);
+ * @endcode
+ *
+ * @warning Incorrect timing or geometry parameters may cause silent data corruption or
+ *          bus faults. Supported on STM32F446/F429/F767/F746; on other targets
+ *          `YSS_DRV_SDRAM_UNSUPPORTED` is defined.
+ * @author Yoon-Ki Hong
  */
 class Sdram : public Drv
 {
   public:
 	/**
 	 * @struct specification_t
-	 * @brief SDRAM device timing and geometry specification structure.
-	 *
-	 * @details
-	 * All time-based fields (tMrd … tRefresh) should be derived from the
-	 * SDRAM datasheet and expressed in nanoseconds unless noted otherwise.
-	 * The driver calculates the corresponding FMC register values based on
-	 * the actual FMC clock frequency passed to `initialize()`.
+	 * @brief SDRAM chip timing and memory array geometry specification.
+	 * @note Express timing parameters in nanoseconds unless noted as cycles or milliseconds.
 	 */
 	struct specification_t
 	{
-		uint8_t  columnAddress;   ///< Number of column address bits (e.g. 8, 9, 10, or 11).
-		uint8_t  rowAddress;      ///< Number of row address bits (e.g. 11, 12, or 13).
+		uint8_t  columnAddress;   ///< Number of column address bits (e.g., 8, 9, 10, or 11).
+		uint8_t  rowAddress;      ///< Number of row address bits (e.g., 11, 12, or 13).
 		uint8_t  dbusWidth;       ///< Data bus width in bits (8, 16, or 32).
 		uint8_t  internalBank;    ///< Number of internal SDRAM banks (2 or 4).
 		uint8_t  casLatency;      ///< CAS (Column Address Strobe) latency in clock cycles (1, 2, or 3).
-		uint32_t maxFrequency;    ///< Maximum operating clock frequency of the SDRAM device in Hz.
+		uint32_t maxFrequency;    ///< Maximum operating clock frequency of the SDRAM chip in Hz.
 		uint32_t tMrd;            ///< Load Mode Register to Active delay in clock cycles.
-		uint32_t tXsr;            ///< Exit Self-Refresh to Active command delay in ns.
-		uint32_t tRas;            ///< Active to Precharge minimum time in ns.
-		uint32_t tRc;             ///< Row Cycle time (Active to Active or Refresh to Active) in ns.
+		uint32_t tXsr;            ///< Exit Self-Refresh to Active command delay in nanoseconds.
+		uint32_t tRas;            ///< Active to Precharge minimum time in nanoseconds.
+		uint32_t tRc;             ///< Row Cycle time (Active-to-Active or Refresh-to-Active) in nanoseconds.
 		uint32_t tWr;             ///< Write Recovery time in clock cycles.
-		uint32_t tRp;             ///< Precharge to Active command delay in ns.
-		uint32_t tRcd;            ///< Active to Read/Write command delay in ns.
-		uint32_t tOh;             ///< Output hold time in ns (used for FMC output setup).
-		uint32_t tAc;             ///< Data access time from clock edge in ns.
-		uint32_t tRefresh;        ///< SDRAM refresh period in milliseconds.
-		uint16_t numOfRow;        ///< Total number of rows in the SDRAM array (used to compute the refresh rate).
-		bool     writeProtection; ///< If true, write-protects the SDRAM bank (read-only access).
-		bool     burstRead;       ///< If true, enables burst read mode on the FMC.
-		uint16_t mode;            ///< SDRAM Mode Register value to be written during initialization (device-specific).
+		uint32_t tRp;             ///< Precharge to Active command delay in nanoseconds.
+		uint32_t tRcd;            ///< Active to Read/Write command delay in nanoseconds.
+		uint32_t tOh;             ///< Output hold time in nanoseconds.
+		uint32_t tAc;             ///< Data access time from clock edge in nanoseconds.
+		uint32_t tRefresh;        ///< SDRAM full-array refresh period in milliseconds.
+		uint16_t numOfRow;        ///< Total number of rows in the SDRAM array (used for refresh rate).
+		bool     writeProtection; ///< True to enable hardware write protection on the SDRAM bank.
+		bool     burstRead;       ///< True to enable FMC burst read mode.
+		uint16_t mode;            ///< Device-specific SDRAM Mode Register value loaded at startup.
 	};
 
 	/**
-	 * @brief Constructor for the Sdram class.
-	 *
-	 * @param[in] drvConfig Base driver setup configuration (clock, NVIC function pointers).
+	 * @brief Constructs an Sdram driver instance.
+	 * @param[in] drvConfig Base `Drv` hardware setup configuration.
 	 */
 	Sdram(const Drv::setup_t drvConfig);
 
 	/**
-	 * @brief Initializes and configures the SDRAM controller.
-	 *
-	 * @details
-	 * Applies the FMC timing registers based on the `specification_t` values
-	 * and the supplied FMC clock frequency, issues the SDRAM initialization
-	 * command sequence (precharge all, auto-refresh, load mode register), and
-	 * programs the auto-refresh counter.
-	 *
-	 * @param[in] bank  FMC SDRAM bank number (1 or 2).
-	 * @param[in] spec  Reference to the SDRAM device timing and geometry specification.
-	 * @param[in] freq  Actual FMC clock frequency in Hz (used for timing register calculation).
-	 * @return bool     Returns true on successful initialization, false on failure.
+	 * @brief Initializes the FMC SDRAM controller and executes the SDRAM power-up sequence.
+	 * @param[in] bank Target FMC SDRAM bank number (1 or 2).
+	 * @param[in] spec Reference to the SDRAM timing and geometry specification.
+	 * @param[in] freq Actual FMC clock frequency in Hz used to compute register cycles.
+	 * @return True on successful initialization, false on failure.
+	 * @pre Call `enableClock()` and configure SDRAM GPIO pins before calling `initialize()`.
 	 */
 	bool initialize(uint8_t bank, const specification_t &spec, uint32_t freq);
 
   private:
-	specification_t *mSpec; ///< Pointer to the last applied specification (for reference after init).
-	YSS_SDRAM_Peri  *mDev;  ///< Pointer to the FMC Bank 5/6 hardware peripheral register block.
-	uint32_t (*mGetClockFrequencyFunc)(void); ///< Function pointer to retrieve the current FMC clock frequency.
+	specification_t *mSpec; ///< Pointer to the last applied SDRAM specification.
+	YSS_SDRAM_Peri  *mDev;  ///< Pointer to the FMC Bank 5/6 peripheral register block.
+	uint32_t (*mGetClockFrequencyFunc)(void); ///< Callback to retrieve the current FMC clock frequency.
 };
 
 #endif

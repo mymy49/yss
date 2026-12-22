@@ -7,73 +7,50 @@
 
 /**
  * @file Nvic.h
- * @brief Nested Vectored Interrupt Controller (NVIC) driver class header file.
- *
- * @details
- * This file provides a thin driver wrapper around the ARM Cortex-M NVIC hardware.
- * It exposes a simplified API to enable or disable individual interrupt lines
- * by their IRQ number, without requiring the user to directly manipulate CMSIS
- * NVIC registers.
- *
- * ### Usage
- * The `Nvic` class is typically instantiated as a singleton global object by
- * the yss framework and is not intended to be created by the user directly.
- * The peripheral drivers (Uart, Spi, I2c, etc.) call `enableInterrupt()` of
- * the base `Drv` class, which internally delegates to the NVIC hardware.
- *
- * ### Direct IRQ Control Example
- * @code
- * // Enable IRQ line 35 (device-specific mapping) at NVIC level
- * nvic.enableInterrupt((IRQn_Type)35, true);
- *
- * // Disable IRQ line 35
- * nvic.enableInterrupt((IRQn_Type)35, false);
- * @endcode
+ * @brief Interrupt controller (NVIC / GIC) wrapper driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_NVIC__H_
 #define YSS_DRV_NVIC__H_
 
-#include "peripheral.h" ///< Target-specific peripheral register definitions (IRQn_Type, etc.)
+#include "peripheral.h" ///< Target-specific peripheral register definitions (`IRQn_Type`, etc.)
 #include "Drv.h"        ///< Base driver class providing clock/interrupt management infrastructure
 
 /**
  * @class Nvic
- * @brief Driver class for the ARM Cortex-M Nested Vectored Interrupt Controller (NVIC).
+ * @brief Thin driver wrapper around the core interrupt controller (ARM Cortex-M NVIC / Cortex-A GIC).
  *
- * @details
- * Inherits from `Drv` to integrate seamlessly with the yss peripheral driver framework.
- * Provides direct control over individual IRQ lines at the NVIC level, independent of
- * specific peripheral clocking or resetting operations.
+ * Inherits from `Drv` and exposes a uniform interface to enable or disable individual
+ * hardware IRQ lines by `IRQn_Type` without directly manipulating CMSIS NVIC or GIC
+ * registers. Normally instantiated as a single global system instance (`nvic`) used
+ * internally by peripheral drivers via their `Drv::enableInterrupt()` callbacks.
  *
- * This class is used internally by the framework to manage hardware interrupts.
- * End users typically do not need to interact with this class directly.
+ * ### Direct IRQ Control Example
+ * @code
+ * // Enable IRQ line 35 at the interrupt controller
+ * nvic.enableInterrupt((IRQn_Type)35, true);
+ *
+ * // Disable IRQ line 35
+ * nvic.enableInterrupt((IRQn_Type)35, false);
+ * @endcode
+ *
+ * @note End users typically call `enableInterrupt()` on the specific peripheral driver
+ *       rather than invoking `nvic.enableInterrupt()` directly.
+ * @author Yoon-Ki Hong
  */
 class Nvic : public Drv
 {
   public:
 	/**
-	 * @brief Default constructor for the Nvic class.
-	 *
-	 * @details
-	 * Initializes the NVIC driver object. No hardware configuration is
-	 * performed at construction time.
+	 * @brief Constructs the Nvic driver wrapper without modifying hardware registers.
 	 */
 	Nvic(void);
 
 	/**
-	 * @brief Enables or disables a specific IRQ line in the NVIC.
-	 *
-	 * @details
-	 * Directly sets or clears the enable bit for the specified interrupt
-	 * position in the NVIC Interrupt Set-Enable or Clear-Enable register.
-	 * This is equivalent to calling `enableInterrupt()` or `__disableInterrupt()`
-	 * from CMSIS, but exposed through the yss driver interface.
-	 *
-	 * @param[in] position The IRQ number to configure (of type `IRQn_Type`,
-	 *                     defined in the target-specific device header).
-	 * @param[in] en       If true, enables the interrupt; if false, disables it.
-	 *                     Defaults to true.
+	 * @brief Enables or disables a specific hardware IRQ line in the interrupt controller.
+	 * @param[in] position Target IRQ number (`IRQn_Type` defined by the device header).
+	 * @param[in] en True to enable the interrupt line, false to disable it (default: true).
 	 */
 	void enableInterrupt(IRQn_Type position, bool en = true);
 };

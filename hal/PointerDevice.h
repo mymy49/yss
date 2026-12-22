@@ -8,6 +8,7 @@
 /**
  * @file PointerDevice.h
  * @brief Hardware Abstraction Layer (HAL) interface for pointing input devices.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef	YSS_HAL_POINTER_DEVICE__H_
@@ -20,11 +21,12 @@
 /**
  * @class PointerDevice
  * @brief Hardware abstraction base class for pointing devices (touchscreens, mice, touchpads).
- *
- * This class provides thread-safe event buffering and GUI trigger notifications
- * for pointing devices such as capacitive or resistive touchscreens. Derived driver
- * classes push hardware touch events (Down, Drag, Up), which are queued and retrieved
- * by the system's GUI framework.
+ * @author Yoon-Ki Hong
+ * @note
+ * Provides thread-safe event latching and scheduler trigger notifications for pointing input
+ * devices. Derived touchscreen drivers push press (`pushDownEvent`), motion (`pushDragEvent`),
+ * and release (`pushUpEvent`) events, while the GUI subsystem consumes them in priority order
+ * (`Down > Drag > Up`) through `getCurrentEvent()`.
  */
 class PointerDevice
 {
@@ -32,102 +34,97 @@ public :
 	/**
 	 * @enum eventType_t
 	 * @brief Enumeration of supported pointer touch event types.
+	 * @author Yoon-Ki Hong
 	 */
 	typedef enum
 	{
-		EVENT_NOTTING = 0,  /**< No pointer event currently active. */
-		EVENT_TOUCH_DOWN,   /**< Touch screen press/down event. */
-		EVENT_TOUCH_DRAG,   /**< Touch drag/motion event. */
-		EVENT_TOUCH_UP      /**< Touch screen release/up event. */
+		EVENT_NOTTING = 0,  ///< No pointer event currently active.
+		EVENT_TOUCH_DOWN,   ///< Touch screen press/down event.
+		EVENT_TOUCH_DRAG,   ///< Touch drag/motion event.
+		EVENT_TOUCH_UP      ///< Touch screen release/up event.
 	}eventType_t;
 	
 	/**
 	 * @struct event_t
 	 * @brief Structure containing pointer coordinates and event type.
+	 * @author Yoon-Ki Hong
 	 */
 	typedef struct
 	{
-		int16_t x;          /**< Horizontal (X) coordinate of the touch event. */
-		int16_t y;          /**< Vertical (Y) coordinate of the touch event. */
-		eventType_t event;  /**< Type of pointing event. */
+		int16_t x;          ///< Horizontal (X) coordinate of the touch event.
+		int16_t y;          ///< Vertical (Y) coordinate of the touch event.
+		eventType_t event;  ///< Type of pointing event.
 	}event_t;
 	
 	/**
-	 * @brief Constructor for PointerDevice.
-	 *
-	 * Initializes internal event structures, clears pending flags, and sets default trigger ID to -1.
+	 * @brief Construct a PointerDevice initialized with empty event buffers and invalid trigger ID (`-1`).
+	 * @author Yoon-Ki Hong
 	 */
 	PointerDevice(void);
 
 	/**
-	 * @brief Sets the trigger ID for system GUI event notification.
-	 *
-	 * Used internally by the system to associate this pointer device with a GUI event trigger.
-	 *
-	 * @param[in] id Trigger identifier used to notify the GUI event loop.
+	 * @brief Register a scheduler trigger ID to be run whenever a new pointer event is pushed.
+	 * @param[in] id Positive trigger identifier used to wake the GUI event dispatcher.
+	 * @note Non-positive IDs are ignored.
+	 * @author Yoon-Ki Hong
 	 */
 	void setTriggerId(triggerId_t id);
 
 	/**
-	 * @brief Clears the registered system GUI trigger ID.
+	 * @brief Clear the registered system GUI trigger ID.
+	 * @author Yoon-Ki Hong
 	 */
 	void clearTriggerId(void);
 
 	/**
-	 * @brief Resets all pending pointer events and clears internal event buffers.
+	 * @brief Reset all pending pointer event flags and zero internal event coordinates.
+	 * @note Thread-safe (protected by internal `mMutex`).
+	 * @author Yoon-Ki Hong
 	 */
 	void clearEvent(void);
 
 	/**
-	 * @brief Retrieves the highest-priority pending touch event.
-	 *
-	 * Checks pending event flags in order (Down > Drag > Up) and returns the highest-priority event,
-	 * clearing its pending flag. Returns an event with type EVENT_NOTTING if no event is pending.
-	 *
-	 * @return Current active pointer event structure.
+	 * @brief Retrieve and consume the highest-priority pending touch event (`Down > Drag > Up`).
+	 * @return Active `event_t` structure, or an event with `EVENT_NOTTING` if none is pending.
+	 * @note Thread-safe (protected by internal `mMutex`).
+	 * @author Yoon-Ki Hong
 	 */
 	event_t getCurrentEvent(void);
 	
 protected :
 	/**
-	 * @brief Registers a touch down event at the specified coordinates.
-	 *
-	 * Intended to be called by derived touchscreen driver classes when a touch press is detected.
-	 * Thread-safe.
-	 *
-	 * @param[in] x X coordinate of touch down.
-	 * @param[in] y Y coordinate of touch down.
+	 * @brief Latch a touch-down event at `(x, y)` and notify the registered trigger if set.
+	 * @param[in] x Horizontal X coordinate of the press.
+	 * @param[in] y Vertical Y coordinate of the press.
+	 * @note Intended for derived touchscreen drivers; thread-safe.
+	 * @author Yoon-Ki Hong
 	 */
 	void pushDownEvent(int16_t x, int16_t y);
 
 	/**
-	 * @brief Registers a touch drag event at the specified coordinates.
-	 *
-	 * Intended to be called by derived touchscreen driver classes during touch motion/drag.
-	 * Thread-safe.
-	 *
-	 * @param[in] x X coordinate of touch drag.
-	 * @param[in] y Y coordinate of touch drag.
+	 * @brief Latch a touch-drag event at `(x, y)` and notify the registered trigger if set.
+	 * @param[in] x Horizontal X coordinate of the motion.
+	 * @param[in] y Vertical Y coordinate of the motion.
+	 * @note Intended for derived touchscreen drivers; thread-safe.
+	 * @author Yoon-Ki Hong
 	 */
 	void pushDragEvent(int16_t x, int16_t y);
 
 	/**
-	 * @brief Registers a touch up event at the specified coordinates.
-	 *
-	 * Intended to be called by derived touchscreen driver classes when a touch release is detected.
-	 * Thread-safe.
-	 *
-	 * @param[in] x X coordinate of touch up.
-	 * @param[in] y Y coordinate of touch up.
+	 * @brief Latch a touch-up event at `(x, y)` and notify the registered trigger if set.
+	 * @param[in] x Horizontal X coordinate of the release.
+	 * @param[in] y Vertical Y coordinate of the release.
+	 * @note Intended for derived touchscreen drivers; thread-safe.
+	 * @author Yoon-Ki Hong
 	 */
 	void pushUpEvent(int16_t x, int16_t y);
 
 private :
-	uint8_t mStep;
-	event_t mDownEvent, mDragEvent, mUpEvent, mNothingEvent;
-	bool downEnventFlag, dragEnventFlag, upEnventFlag;
-	triggerId_t mTriggerId;
-	Mutex mMutex;
+	uint8_t mStep;                                              ///< Internal touch state step counter.
+	event_t mDownEvent, mDragEvent, mUpEvent, mNothingEvent;    ///< Latched event payloads per event type.
+	bool downEnventFlag, dragEnventFlag, upEnventFlag;          ///< Pending flags for Down, Drag, and Up events.
+	triggerId_t mTriggerId;                                     ///< Associated GUI notification trigger ID (-1 if unset).
+	Mutex mMutex;                                               ///< Mutex serializing event push and pop operations.
 };
 
 #endif

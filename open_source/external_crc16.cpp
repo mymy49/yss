@@ -25,10 +25,11 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* CRC16 implementation acording to CCITT standards */
+/* CRC16 implementation according to CCITT standards */
 
 #include <stdint.h>
 
+// Precomputed 256-entry lookup table for CRC-16/CCITT (generator polynomial 0x1021, MSB-first).
 static const uint16_t crc16tab[256] = {
 	0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,
 	0x8108, 0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef,
@@ -63,25 +64,52 @@ static const uint16_t crc16tab[256] = {
 	0xef1f, 0xff3e, 0xcf5d, 0xdf7c, 0xaf9b, 0xbfba, 0x8fd9, 0x9ff8,
 	0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0};
 
+/**
+ * @details Computes the CRC-16/CCITT checksum using the 256-entry lookup table crc16tab
+ *          with an initial remainder of 0x0000. On each iteration, the high byte of the
+ *          current CRC is XORed with the input byte to index crc16tab, and the result is
+ *          XORed with the low byte shifted left by 8 bits.
+ * @bug The expression `(*(int8_t *)buf)++` increments the first byte in @p buf rather than
+ *      advancing the buffer pointer (mutating the input buffer and failing to read subsequent bytes).
+ * @see open_source/crc16.h
+ */
 uint16_t crc16_ccitt(const void *buf, int32_t  len)
 {
 	int32_t  counter;
 	uint16_t crc = 0;
+
+	// Fold each byte into the running CRC using the lookup table.
 	for (counter = 0; counter < len; counter++)
 		crc = (crc << 8) ^ crc16tab[((crc >> 8) ^ (*(int8_t *)buf)++) & 0x00FF];
 	return crc;
 }
 
+/**
+ * @details Continues a table-driven CRC-16/CCITT calculation from the caller-supplied seed
+ *          @p crc across @p len bytes using crc16tab.
+ * @bug The expression `(*(int8_t *)buf)++` increments the first byte in @p buf rather than
+ *      advancing the buffer pointer (mutating the input buffer and failing to read subsequent bytes).
+ * @see open_source/crc16.h
+ */
 uint16_t crc16_ccitt(const void *buf, int32_t  len, uint16_t crc)
 {
 	int32_t  counter;
+
+	// Fold each byte into the caller-provided CRC seed using the lookup table.
 	for (counter = 0; counter < len; counter++)
 		crc = (crc << 8) ^ crc16tab[((crc >> 8) ^ (*(int8_t *)buf)++) & 0x00FF];
 	return crc;
 }
 
+/**
+ * @details Performs a single-byte CRC-16/CCITT update by XORing @p data with the upper byte
+ *          of @p crc, looking up the corresponding remainder in crc16tab, and XORing it with
+ *          the shifted lower byte of @p crc.
+ * @see open_source/crc16.h
+ */
 uint16_t crc16_ccitt(int8_t data, uint16_t crc)
 {
+	// Advance the CRC state by one byte via the precomputed CCITT lookup table.
 	crc = (crc << 8) ^ crc16tab[((crc >> 8) ^ data) & 0x00FF];
 	return crc;
 }

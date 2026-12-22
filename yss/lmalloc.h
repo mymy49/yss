@@ -12,23 +12,26 @@
 
 /**
  * @file lmalloc.h
- * @brief Dynamic memory allocation helper functions for external SDRAM/L-heap memory.
+ * @brief Dynamic memory allocation functions for the external SDRAM local heap (L-heap).
+ * @author Yoon-Ki Hong
  */
 
 /**
- * @brief Frees the memory space pointed to by addr, which must have been returned by a previous call to lmalloc().
- * @note Mutex lock and unlock operations are managed internally.
- *
- * @param[in] addr Pointer to the memory block to free.
+ * @brief Free a memory block previously allocated from the external SDRAM L-heap via `lmalloc()`.
+ * @param[in] addr Pointer to the memory block to release.
+ * @note Synchronization via an internal ticket lock is handled automatically.
+ * @warning Do not call from an ISR because lock contention invokes `thread::yield()`.
+ * @author Yoon-Ki Hong
  */
 void lfree(void* addr);
 
 /**
- * @brief Allocates size bytes and returns a pointer to the allocated memory from the external SDRAM space.
- * @note Mutex lock and unlock operations are managed internally.
- *
+ * @brief Allocate a contiguous block of memory from the external SDRAM L-heap.
  * @param[in] size Number of bytes to allocate.
- * @return void* Pointer to the allocated memory, or nullptr on failure.
+ * @return Pointer to the allocated memory block, or `nullptr` if allocation fails.
+ * @note Synchronization via an internal ticket lock is handled automatically.
+ * @warning Do not call from an ISR because lock contention invokes `thread::yield()`.
+ * @author Yoon-Ki Hong
  */
 void* lmalloc(uint32_t size);
 

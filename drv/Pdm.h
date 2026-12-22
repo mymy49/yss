@@ -7,56 +7,8 @@
 
 /**
  * @file Pdm.h
- * @brief Pulse Density Modulation (PDM) driver class header file.
- *
- * @details
- * This driver provides an interface for receiving audio data from PDM
- * microphones (e.g. MEMS microphones) using the on-chip PDM interface
- * peripheral. The PDM hardware demodulates the 1-bit density-encoded
- * signal from the microphone and provides PCM audio samples via DMA
- * into a ring buffer managed by this driver.
- *
- * ### Supported Targets
- * - Silicon Labs EFM32PG22 → `PDM_TypeDef`
- *
- * On unsupported targets `YSS_DRV_PDM_UNSUPPORTED` is defined and the
- * class body is excluded from compilation.
- *
- * ### Initialization Flow
- * 1. Configure the PDM clock (CLK) and data (DATA) GPIO pins as alternative
- *    functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Call `initialize()` with a `Configuration` struct and either supply
- *    a pre-allocated receive buffer or specify only the buffer length to
- *    have the driver allocate the buffer from the heap.
- * 4. Call `start()` to begin PDM data reception.
- *
- * ### Initialization Example (heap-allocated buffer)
- * @code
- * Pdm::Configuration pdmConfig =
- * {
- *     0,       // ch0ClkPol    : Channel 0 normal clock polarity
- *     0,       // ch1ClkPol    : Channel 1 normal clock polarity
- *     1,       // stereoMode   : Stereo mode enabled
- *     4,       // fifoLevel    : FIFO level threshold
- *     0,       // dataFormat   : Signed integer PCM data
- *     2,       // numOfCh      : 2 channels (stereo)
- *     5,       // filterOrder  : CIC filter order
- *     0,       // delayMuxSel  : No data delay
- *     16000,   // sampleRate   : 16 kHz audio sample rate
- *     64       // downSampleRate: Decimation ratio
- * };
- *
- * pdm0.enableClock();
- * pdm0.initialize(pdmConfig, 256); // Allocate 256-word receive buffer from heap
- * pdm0.start();
- * @endcode
- *
- * ### Receiving Audio Data
- * - Call `getCount()` to check how many new audio samples are available.
- * - Call `getCurrentBuffer()` to get a pointer to the oldest valid samples.
- * - Process the samples.
- * - Call `releaseBuffer()` with the number of consumed samples to free the slots.
+ * @brief Pulse Density Modulation (PDM) microphone interface driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_PDM__H_
@@ -78,128 +30,109 @@ typedef volatile uint32_t	YSS_PDM_Peri; ///< Duplicate typedef kept for compatib
 
 /**
  * @class Pdm
- * @brief Driver class for the PDM (Pulse Density Modulation) audio interface.
+ * @brief Driver class for the PDM (Pulse Density Modulation) MEMS microphone audio interface.
  *
- * @details
- * Manages the PDM peripheral to capture audio data from PDM microphones.
- * Internally uses DMA to transfer incoming PDM-decoded PCM samples into a
- * ring buffer, allowing the application to consume audio data asynchronously
- * without blocking the CPU during capture.
+ * Inherits from `Drv` and manages on-chip PDM demodulator peripherals (e.g., Silicon Labs
+ * EFM32PG22). Hardware demodulates 1-bit PDM bitstreams into PCM audio words and transfers
+ * them via DMA/ISR into a ring buffer managed by head/tail indices so the application can
+ * consume samples asynchronously without blocking CPU capture.
  *
- * The ring buffer is managed via head/tail pointers. `getCount()` and
- * `releaseBuffer()` must be called together: read the count, process
- * `getCurrentBuffer()` data, then release exactly that count.
+ * ### Initialization & Reception Example
+ * @code
+ * Pdm::Configuration pdmConfig = {
+ *     0,     // ch0ClkPol
+ *     0,     // ch1ClkPol
+ *     1,     // stereoMode
+ *     4,     // fifoLevel
+ *     0,     // dataFormat
+ *     2,     // numOfCh (stereo)
+ *     5,     // filterOrder (CIC)
+ *     0,     // delayMuxSel
+ *     16000, // sampleRate (16 kHz)
+ *     64     // downSampleRate (decimation ratio)
+ * };
+ *
+ * pdm0.enableClock();
+ * pdm0.initialize(pdmConfig, 256); // Heap-allocate 256-word receive ring buffer
+ * pdm0.start();
+ *
+ * uint32_t cnt = pdm0.getCount();
+ * uint32_t *buf = pdm0.getCurrentBuffer();
+ * // Process cnt samples from buf...
+ * pdm0.releaseBuffer(cnt);
+ * @endcode
+ *
+ * @note Supported on Silicon Labs EFM32PG22 (`PDM_TypeDef`); on other targets
+ *       `YSS_DRV_PDM_UNSUPPORTED` is defined.
+ * @author Yoon-Ki Hong
  */
 class Pdm : public Drv
 {
 public:
 	/**
 	 * @struct Configuration
-	 * @brief Configuration parameters for the PDM interface initialization.
-	 *
-	 * @details
-	 * All fields are hardware-specific values that depend on the MCU's PDM
-	 * peripheral register definitions. Refer to the target device reference
-	 * manual for valid enumeration values for each field.
+	 * @brief Hardware configuration parameters for the PDM demodulator peripheral.
+	 * @note Field encodings depend on the target MCU PDM register definitions.
 	 */
 	struct Configuration
 	{
 		uint8_t  ch0ClkPol;      ///< Channel 0 clock edge polarity (0 = falling edge, 1 = rising edge).
 		uint8_t  ch1ClkPol;      ///< Channel 1 clock edge polarity (0 = falling edge, 1 = rising edge).
-		uint8_t  stereoMode;     ///< Stereo/mono mode (0 = mono, 1 = stereo; actual values are hardware-dependent).
-		uint8_t  fifoLevel;      ///< FIFO fill level threshold that triggers a DMA request.
-		uint8_t  dataFormat;     ///< Output PCM data format (e.g. signed integer, unsigned; hardware-dependent).
+		uint8_t  stereoMode;     ///< Stereo/mono mode selector (0 = mono, 1 = stereo; hardware-dependent).
+		uint8_t  fifoLevel;      ///< FIFO fill level threshold triggering DMA/interrupt servicing.
+		uint8_t  dataFormat;     ///< Output PCM word format selector (hardware-dependent).
 		uint8_t  numOfCh;        ///< Number of active PDM channels (1 = mono, 2 = stereo).
-		uint8_t  filterOrder;    ///< CIC decimation filter order (higher order = better noise rejection but more latency).
+		uint8_t  filterOrder;    ///< CIC decimation filter order.
 		uint8_t  delayMuxSel;    ///< Data delay multiplexer selection for multi-microphone alignment.
-		uint32_t sampleRate;     ///< Target audio sample rate in Hz (e.g. 8000, 16000, 44100).
-		uint8_t  downSampleRate; ///< PDM clock-to-output decimation ratio. Audio sample rate = PDM clock / downSampleRate.
+		uint32_t sampleRate;     ///< Target PCM output sample rate in Hz (e.g., 8000, 16000, 44100).
+		uint8_t  downSampleRate; ///< PDM clock-to-PCM decimation ratio (`sampleRate = pdmClk / downSampleRate`).
 	};
 
 	/**
-	 * @brief Initializes the PDM peripheral with an externally provided receive buffer.
-	 *
-	 * @details
-	 * Configures the PDM hardware and DMA channel using the supplied
-	 * configuration and pre-allocated receive buffer. Use this overload
-	 * when buffer placement (e.g. in SRAM or DTCM) must be controlled
-	 * by the application.
-	 *
-	 * @param[in] config               The PDM hardware configuration.
-	 * @param[in] receiveBuffer        Pointer to the caller-allocated receive buffer.
-	 * @param[in] receiveBufferLength  Number of 32-bit words in the receive buffer.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Initializes the PDM peripheral using a caller-provided receive ring buffer.
+	 * @param[in] config PDM hardware configuration structure.
+	 * @param[in] receiveBuffer Pointer to the caller-allocated 32-bit word ring buffer.
+	 * @param[in] receiveBufferLength Capacity of `receiveBuffer` in 32-bit words.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @note Use this overload when deterministic buffer placement (e.g., SRAM/DTCM) is required.
 	 */
 	error_t initialize(Configuration config, uint32_t *receiveBuffer, int32_t receiveBufferLength);
 
 	/**
-	 * @brief Initializes the PDM peripheral with a heap-allocated receive buffer.
-	 *
-	 * @details
-	 * Configures the PDM hardware and DMA channel using the supplied
-	 * configuration, and dynamically allocates a receive buffer of the
-	 * specified length from the system heap.
-	 *
-	 * @param[in] config               The PDM hardware configuration.
-	 * @param[in] receiveBufferLength  Number of 32-bit words to allocate for the receive buffer.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Initializes the PDM peripheral and allocates the receive ring buffer from the heap.
+	 * @param[in] config PDM hardware configuration structure.
+	 * @param[in] receiveBufferLength Number of 32-bit words to allocate for the ring buffer.
+	 * @return `error_t::ERROR_NONE` on success, or an error code if allocation/setup fails.
 	 */
 	error_t initialize(Configuration config, int32_t receiveBufferLength);
 
 	/**
-	 * @brief Starts PDM data reception.
-	 *
-	 * @details
-	 * Enables the PDM peripheral and the DMA channel, beginning continuous
-	 * audio sample capture into the ring buffer.
+	 * @brief Enables the PDM peripheral and starts continuous audio sample capture.
 	 */
 	void start(void);
 
 	/**
-	 * @brief Stops PDM data reception.
-	 *
-	 * @details
-	 * Disables the PDM peripheral and the DMA channel. Samples already
-	 * captured in the ring buffer remain accessible.
+	 * @brief Disables the PDM peripheral and stops audio sample capture.
+	 * @note Samples already captured in the ring buffer remain readable until released.
 	 */
 	void stop(void);
 
 	/**
-	 * @brief Gets the number of newly received audio samples in the ring buffer.
-	 *
-	 * @details
-	 * Returns the count of 32-bit PCM words currently stored in the ring
-	 * buffer that have not yet been consumed by the application.
-	 * Use this count to determine how many items to process before calling
-	 * `releaseBuffer()`.
-	 *
-	 * @return uint32_t Number of unprocessed 32-bit audio samples available.
+	 * @brief Gets the number of unread 32-bit PCM samples available in the ring buffer.
+	 * @return Number of unprocessed 32-bit audio words currently available.
 	 */
 	uint32_t getCount(void);
 
 	/**
-	 * @brief Releases the specified number of consumed samples from the receive buffer.
-	 *
-	 * @details
-	 * Advances the ring buffer's tail pointer by `count` positions, freeing
-	 * those slots for new incoming PDM data. Must be called after processing
-	 * the data obtained from `getCurrentBuffer()`.
-	 * The `count` value should equal the value previously returned by `getCount()`.
-	 *
-	 * @param[in] count Number of 32-bit audio samples to release from the buffer.
+	 * @brief Advances the ring buffer tail pointer to release consumed audio samples.
+	 * @param[in] count Number of 32-bit audio samples consumed from `getCurrentBuffer()`.
+	 * @pre `count` must not exceed the value returned by the preceding `getCount()` call.
 	 */
 	void releaseBuffer(uint32_t count);
 
 	/**
-	 * @brief Gets a pointer to the oldest unconsumed audio data in the receive buffer.
-	 *
-	 * @details
-	 * Returns a pointer to the current tail of the ring buffer, pointing to
-	 * the oldest available audio sample. The valid range is from index 0 to
-	 * `getCount() - 1` from this pointer. After processing, call
-	 * `releaseBuffer()` to free the consumed slots.
-	 *
-	 * @return uint32_t* Pointer to the oldest unprocessed audio sample in the ring buffer.
+	 * @brief Gets a pointer to the oldest unread audio sample in the receive ring buffer.
+	 * @return Pointer to the current tail element of the ring buffer.
 	 */
 	uint32_t* getCurrentBuffer(void);
 
@@ -207,7 +140,7 @@ public:
 
 	/**
 	 * @struct setup_t
-	 * @brief Hardware setup configuration for the PDM driver.
+	 * @brief Hardware setup configuration structure for the PDM driver.
 	 */
 	struct setup_t
 	{
@@ -215,28 +148,22 @@ public:
 	};
 
 	/**
-	 * @brief Constructor for the Pdm class.
-	 *
-	 * @param[in] drvSetup Base driver setup configuration (clock, NVIC function pointers).
-	 * @param[in] Setup    PDM-specific hardware setup (pointer to the PDM peripheral).
+	 * @brief Constructs a Pdm driver instance.
+	 * @param[in] drvSetup Base `Drv` hardware setup configuration.
+	 * @param[in] setup PDM-specific hardware setup configuration.
 	 */
 	Pdm(const Drv::setup_t drvSetup, const Setup setup);
 
 	/**
-	 * @brief Internal function: pushes a single decoded PDM sample into the ring buffer.
-	 *
-	 * @details This function is called from the DMA interrupt service routine.
-	 *          Do NOT call this function from user application code.
-	 *
-	 * @param[in] data The decoded 32-bit PCM audio sample to push into the buffer.
+	 * @brief Pushes a single decoded 32-bit PCM sample into the receive ring buffer.
+	 * @param[in] data Decoded 32-bit PCM audio sample to store.
+	 * @warning System function — called from ISR context only; do not call from user code.
 	 */
 	void push(int32_t data);
 
 	/**
 	 * @brief Interrupt service routine handler for the PDM peripheral.
-	 *
-	 * @details Called by the hardware ISR vector. Do NOT call this function
-	 *          from user application code.
+	 * @warning System function — called from the hardware PDM interrupt vector only.
 	 */
 	void isr(void);
 
@@ -246,7 +173,7 @@ private :
 	int32_t  mRcvBufLen;       ///< Length of the receive ring buffer in 32-bit words.
 	int32_t  mTail;            ///< Ring buffer consumer (tail) index.
 	int32_t  mHead;            ///< Ring buffer producer (head) index.
-	int32_t  mLastCheckCount;  ///< Snapshot of head at the time of the last `getCount()` call.
+	int32_t  mLastCheckCount;  ///< Snapshot of producer index at the last `getCount()` call.
 };
 
 #endif

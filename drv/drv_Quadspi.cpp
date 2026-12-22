@@ -11,7 +11,7 @@
 
 /**
  * @file drv_Quadspi.cpp
- * @brief Generic QuadSPI (Queued Serial Peripheral Interface) driver source file.
+ * @details Implementation of the generic `Quadspi` base driver constructor.
  */
 
 /**
@@ -21,7 +21,8 @@
  * @see Quadspi::setSpecification()
  * @see Quadspi::transfer()
  * @todo None.
- * @bug None.
+ * @bug `mCapacity` is not initialized in this constructor and remains indeterminate until set by
+ *      a derived class's `setSpecification()` implementation.
  */
 Quadspi::Quadspi(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {

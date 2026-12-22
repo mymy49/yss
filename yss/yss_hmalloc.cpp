@@ -5,34 +5,39 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
-/**
- * @file yss_hmalloc.cpp
- * @brief Standard heap memory allocator (hmalloc/hfree) and global C++ new/delete operators implementation.
- */
+// Standard heap memory allocator (hmalloc/hfree) and global C++ new/delete operators.
 
 #include <drv/peripheral.h>
 #include <stdlib.h>
 #include <yss/scheduler.h>
 
-static uint32_t gWaitNum, gCurrentNum;
-static uint32_t gFreeSpace = __HEAP_SIZE__;
+static uint32_t gWaitNum, gCurrentNum;       // FIFO ticket counters protecting heap access.
+static uint32_t gFreeSpace = __HEAP_SIZE__;  // Tracked remaining free heap bytes.
 
+/**
+ * @details Acquires the heap FIFO ticket lock: protects the calling thread from removal,
+ *          atomically issues a ticket from `gWaitNum` under an IRQ critical section (and
+ *          inter-core semaphore on multi-core builds), and yields until `gCurrentNum` matches
+ *          the issued ticket.
+ * @see unlockHmalloc(), hmalloc(), hfree()
+ */
 void lockHmalloc(void)
 {
 	uint32_t myNum;
 
 #if defined(YSS__MULTI_CORE)
+	// Acquire inter-core hardware semaphore before accessing shared ticket counters.
 	semaphore::lockMutex();
 #endif
 
-	// Protect against context switches while updating the ticket counter.
+	// Protect against thread removal and interrupts while issuing a ticket number.
     uint32_t primask = __getCoreInterruptStatus();
 	thread::protect();
 	__disable_irq();
 	myNum = gWaitNum;
 	gWaitNum++;
 
-	// Wait until our ticket number is served.
+	// Spin-yield until all earlier ticket holders have released the heap lock.
 	while (myNum != gCurrentNum)
 	{
 #if defined(YSS__MULTI_CORE)
@@ -45,6 +50,7 @@ void lockHmalloc(void)
 #endif
 	}
 
+	// Restore original interrupt mask now that ownership is held.
 	__setCoreInterruptStatus(primask);
 
 #if defined(YSS__MULTI_CORE)
@@ -52,6 +58,11 @@ void lockHmalloc(void)
 #endif
 }
 
+/**
+ * @details Advances `gCurrentNum` under an IRQ critical section to pass heap ownership to
+ *          the next waiting ticket holder, then calls `thread::unprotect()`.
+ * @see lockHmalloc()
+ */
 void unlockHmalloc(void)
 {
 #if defined(YSS__MULTI_CORE)
@@ -60,11 +71,12 @@ void unlockHmalloc(void)
 
     uint32_t primask = __getCoreInterruptStatus();
 
-	// Release the ticket lock and restore thread protection state.
+	// Atomically advance the served ticket counter and restore interrupts.
 	__disable_irq();
 	gCurrentNum++;
 	__setCoreInterruptStatus(primask);
 
+	// Allow thread removal now that the heap lock has been released.
 	thread::unprotect();
 
 #if defined(YSS__MULTI_CORE)
@@ -73,15 +85,11 @@ void unlockHmalloc(void)
 }
 
 /**
- * @brief Allocates a block of heap memory.
- *
- * This function does not acquire the heap lock internally.
- * The caller is responsible for acquiring and releasing the heap lock
- * with lockHmalloc() and unlockHmalloc() when heap access must be
- * protected from concurrent execution.
- *
- * This separation is intentional. It allows multiple heap operations
- * to be grouped into a single critical section when required.
+ * @details Delegates allocation to C standard `malloc()` and deducts the runtime allocator's
+ *          preceding chunk-size header word (`((uint32_t*)addr)[-1]`) from `gFreeSpace`.
+ *          Intentionally does not call `lockHmalloc()`/`unlockHmalloc()` so callers can group
+ *          multiple allocations inside one critical section.
+ * @see lockHmalloc(), unlockHmalloc(), hfree()
  */
 void *hmalloc(uint32_t size)
 {
@@ -91,7 +99,7 @@ void *hmalloc(uint32_t size)
 	{
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
-		// The runtime allocator stores the allocated size immediately before the returned pointer.
+		// The runtime allocator stores the allocated block size immediately before the returned pointer.
 		uint32_t *size = &((uint32_t*)addr)[-1];
 		gFreeSpace -= *size;	
 #pragma GCC diagnostic pop
@@ -101,29 +109,35 @@ void *hmalloc(uint32_t size)
 }
 
 /**
- * @brief Releases a block of heap memory allocated by hmalloc().
- *
- * This function does not acquire the heap lock internally.
- * The caller is responsible for acquiring and releasing the heap lock
- * with lockHmalloc() and unlockHmalloc() when heap access must be
- * protected from concurrent execution.
- *
- * This separation is intentional. It allows multiple heap operations
- * to be grouped into a single critical section when required.
+ * @details Reads the chunk-size metadata word preceding @p addr to add the reclaimed bytes
+ *          back to `gFreeSpace`, then calls C standard `free()`. Intentionally omits internal
+ *          locking so callers can batch operations under `lockHmalloc()`/`unlockHmalloc()`.
+ * @bug Dereferences `((uint32_t*)addr)[-1]` unconditionally without checking for `addr == nullptr`.
+ * @see lockHmalloc(), unlockHmalloc(), hmalloc()
  */
 void hfree(void *addr)
 {
-	// Retrieve the stored allocation size from the metadata header.
+	// Retrieve the stored allocation size from the metadata header preceding addr.
 	uint32_t *size = &((uint32_t*)addr)[-1];
 	gFreeSpace += *size;
 	free(addr);
 }
 
+/**
+ * @details Returns the current value of `gFreeSpace` tracking remaining heap bytes.
+ * @see hmalloc(), hfree()
+ */
 uint32_t getHeapRemainingCapacity(void)
 {
 	return gFreeSpace;
 }
 
+/**
+ * @details Thread-safe global C++ array `operator new[]` implementation. Acquires the heap
+ *          lock via `lockHmalloc()`, allocates with `malloc()`, deducts the chunk header size
+ *          from `gFreeSpace`, and releases the lock with `unlockHmalloc()`.
+ * @see operator delete[](), lockHmalloc(), unlockHmalloc()
+ */
 void *operator new[](size_t size)
 {
 	void *addr;
@@ -143,6 +157,12 @@ void *operator new[](size_t size)
 	return addr;
 }
 
+/**
+ * @details Thread-safe global C++ `operator new` implementation. Acquires the heap lock via
+ *          `lockHmalloc()`, allocates with `malloc()`, deducts the chunk header size from
+ *          `gFreeSpace`, and releases the lock with `unlockHmalloc()`.
+ * @see operator delete(), lockHmalloc(), unlockHmalloc()
+ */
 void *operator new(size_t size)
 {
 	void *addr;
@@ -153,6 +173,7 @@ void *operator new(size_t size)
 
 	if(addr != nullptr)
 	{
+		// Deduct the recorded allocation size from the global heap budget.
 		uint32_t *size = &((uint32_t*)addr)[-1];
 		gFreeSpace -= *size;	
 	}
@@ -161,18 +182,36 @@ void *operator new(size_t size)
 	return addr;
 }
 
+/**
+ * @details Thread-safe global C++ `operator delete` implementation. Acquires the heap lock,
+ *          credits the chunk header size back to `gFreeSpace`, frees the block via `free()`,
+ *          and releases the lock.
+ * @bug Does not guard against `pt == nullptr` before reading `((uint32_t*)pt)[-1]` (C++ requires
+ *      `operator delete(nullptr)` to be a no-op).
+ * @see operator new(), lockHmalloc(), unlockHmalloc()
+ */
 void operator delete(void *pt) noexcept 
 {
 	lockHmalloc();
+	// Reclaim the allocated block size recorded immediately before pt.
 	uint32_t *size = &((uint32_t*)pt)[-1];
 	gFreeSpace += *size;	
 	free(pt);
 	unlockHmalloc();
 }
 
+/**
+ * @details Thread-safe global C++ array `operator delete[]` implementation. Acquires the heap
+ *          lock, credits the chunk header size back to `gFreeSpace`, frees the block via
+ *          `free()`, and releases the lock.
+ * @bug Does not guard against `pt == nullptr` before reading `((uint32_t*)pt)[-1]` (C++ requires
+ *      `operator delete[](nullptr)` to be a no-op).
+ * @see operator new[](), lockHmalloc(), unlockHmalloc()
+ */
 void operator delete[](void *pt) noexcept 
 {
 	lockHmalloc();
+	// Reclaim the allocated block size recorded immediately before pt.
 	uint32_t *size = &((uint32_t*)pt)[-1];
 	gFreeSpace += *size;	
 	free(pt);

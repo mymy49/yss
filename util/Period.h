@@ -13,52 +13,60 @@
 
 /**
  * @file Period.h
- * @brief Period timer helper class header file.
+ * @brief Fixed-interval periodic thread pacing helper class.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class Period
- * @brief Utility class to run thread operations at a precise fixed interval.
- *
- * @details
- * This class locks executing threads into a defined periodic timeline (in microseconds).
- * Calling wait() yields/sleeps the thread until the next exact step of the periodic timeline is reached.
+ * @brief Synchronizes a thread loop to a drift-free periodic timeline in microseconds.
+ * @author Yoon-Ki Hong
+ * @note
+ * Advances an internal target timestamp (`mLastTime`) by `mPeriod` on every `wait()` call
+ * and yields the thread until `runtime::getUsec()` passes that target, avoiding cumulative
+ * jitter drift across iterations.
  */
 class Period
 {
-	uint64_t mLastTime;
-	uint32_t mPeriod;
+	uint64_t mLastTime; ///< Target timestamp of the previous/current period boundary in microseconds.
+	uint32_t mPeriod;   ///< Configured period interval in microseconds.
 
   public:
 	/**
-	 * @brief Constructor for Period.
-	 *
-	 * @param[in] time The periodic interval duration in microseconds.
+	 * @brief Construct a Period timer with a custom interval in microseconds.
+	 * @param[in] time Periodic interval duration in microseconds.
+	 * @note Call `reset()` before the first `wait()` to anchor the timeline to the current time.
+	 * @author Yoon-Ki Hong
 	 */
 	Period(uint32_t time);
 
 	/**
-	 * @brief Default Constructor for Period. Default interval is 1,000,000 microseconds (1 second).
+	 * @brief Construct a Period timer with the default 1,000,000 us (1 second) interval.
+	 * @note Call `reset()` before the first `wait()` to anchor the timeline to the current time.
+	 * @author Yoon-Ki Hong
 	 */
 	Period(void);
 
 	/**
-	 * @brief Resets the base reference time to the current system microsecond time.
+	 * @brief Anchor the period reference timestamp (`mLastTime`) to the current system microsecond clock.
+	 * @author Yoon-Ki Hong
 	 */
 	void reset(void);
 
 	/**
-	 * @brief Blocks/yields the executing thread until the next period time.
-	 *
-	 * @return uint32_t The actual elapsed duration since the last wait period started in microseconds.
+	 * @brief Yield the calling thread until the next periodic boundary is reached.
+	 * @return Remaining/adjusted microsecond delta relative to the period boundary.
+	 * @pre `reset()` should be called once before entering the periodic `wait()` loop.
+	 * @warning Do not call from an ISR because waiting invokes `thread::yield()`.
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t wait(void);
 
 	/**
-	 * @brief Dynamically changes the periodic interval duration.
-	 * @note Automatically triggers a reset() of the reference starting time.
-	 *
-	 * @param[in] time The new periodic interval duration in microseconds.
+	 * @brief Change the periodic interval duration and reset the reference timestamp.
+	 * @param[in] time New periodic interval duration in microseconds.
+	 * @note Automatically calls `reset()` after updating the interval.
+	 * @author Yoon-Ki Hong
 	 */
 	void setPeriod(uint32_t time);
 };

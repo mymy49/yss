@@ -6,31 +6,30 @@
  */
 /**
  * @file Flash.h
- * @brief Flash controller driver configuration wrapper header file.
+ * @brief Flash controller driver selector header file.
  *
- * @details
- * This file is a configuration selector that includes the target-specific Flash controller driver class definitions (e.g. ST Microelectronics STM32 series or Nuvoton M480/M4xx series).
+ * Includes the target-specific internal Flash memory controller driver header based on
+ * the active MCU macro (e.g., STM32F0/F1/F4/F7, GD32F1, or Nuvoton M480/M4xx/M25x).
+ * Target Flash implementations typically expose APIs for page/sector erasure, address
+ * resolution, word programming, and unique device ID reading.
  *
- * ### Common Methods Exposed by Flash Classes
- * Target flash controller implementations typically provide APIs to perform page erases, address resolution, byte/word programming, and unique device ID reading.
- *
- * ### Erasure & Programming Example (e.g., Nuvoton Target)
+ * ### Erasure & Programming Example (Nuvoton Target)
  * @code
  * Flash flash;
- * 
+ *
  * uint32_t pageIndex = 100;
- * uint32_t dataBuffer[128]; // Data to write (512 bytes)
- * 
- * // 1. Erase the target page before writing
+ * uint32_t dataBuffer[128]; // 512 bytes to program
+ *
  * if (flash.erasePage(pageIndex) == error_t::ERROR_NONE)
  * {
- *     // 2. Program the page with new data (e.g. 128 words)
  *     if (flash.program(pageIndex, dataBuffer, 128) == error_t::ERROR_NONE)
  *     {
- *         // Programming successful
+ *         // Programming succeeded
  *     }
  * }
  * @endcode
+ *
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_FLASH__H_
@@ -40,15 +39,15 @@
 
 #if defined(STM32F4) || defined(STM32F1) || defined(STM32F7) || defined (STM32F0) || defined(GD32F1)
 
-#include <targets/st/class_flash_stm32f0_f1_f4_f7.h>
+#include <drv/class_flash_stm32f0_f1_f4_f7.h>
 
 #elif defined(STM32G4)
 
 #error "Deleted due to restructuring. Needs to be rewritten."
 
-#elif defined(__M480_FAMILY) || defined(__M4xx_FAMILY)
+#elif defined(__M480_FAMILY) || defined(__M4xx_FAMILY) || defined(__M25x_FAMILY)
 
-#include <targets/nuvoton/NuvotonFlash.h>
+#include <drv/NuvotonFlash.h>
 
 #else
 

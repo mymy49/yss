@@ -15,15 +15,16 @@
 /**
  * @file QuadspiNandFlashMemory.h
  * @brief HAL base class for Quad-SPI (QSPI) connected NAND flash memory devices.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class QuadspiNandFlashMemory
  * @brief HAL intermediate base class binding a `Quadspi` peripheral and GPIO chip-select pin to `NandFlashMemory`.
- *
- * @details
- * This class inherits from `NandFlashMemory` (defined in the yss OS HAL module `<hal/NandFlashMemory.h>`)
- * and adds QSPI bus association (`mDev`) and software-controlled chip-select pin (`mCsPin`) management.
+ * @author Yoon-Ki Hong
+ * @note
+ * Inherits from `NandFlashMemory` (defined in `<hal/NandFlashMemory.h>`) and adds QSPI bus
+ * association (`mDev`) and software-controlled chip-select pin (`mCsPin`) management.
  * Chip-family drivers such as `W25N` inherit from `QuadspiNandFlashMemory` to implement QSPI command
  * sequences using `mDev` and `mCsPin`, while applications configure and initialize the device via
  * `QuadspiNandFlashMemory::initialize()`.
@@ -50,6 +51,7 @@ public:
 	/**
 	 * @struct config_t
 	 * @brief Initialization configuration structure for a QSPI-connected NAND flash device.
+	 * @author Yoon-Ki Hong
 	 */
 	struct config_t
 	{

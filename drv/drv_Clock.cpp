@@ -7,5 +7,7 @@
 
 /**
  * @file drv_Clock.cpp
- * @brief Clock controller driver source wrapper (target-specific).
+ * @details Placeholder translation unit for generic Clock driver sources; concrete
+ *          implementations reside in target-specific driver modules (e.g., `NuvotonClock`).
+ * @see Clock.h
  */

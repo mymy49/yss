@@ -31,173 +31,161 @@ typedef volatile uint32_t	YSS_SAI_Block_Peri;
 /**
  * @file Sai.h
  * @brief Serial Audio Interface (SAI) driver class header file.
- *
- * ### Initialization Flow
- * 1. Configure the GPIO pins related to the SAI peripheral (SD, SCK, MCLK, FS) as alternative functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Define the configuration struct (specifying master/sub mode, data format, standard) using `I2sSpecification`.
- * 4. Initialize the SAI peripheral as a receiver or transmitter using `initializeI2sReceiverAsSub()` or `initializeI2sTransmitterAsMain()`.
- * 5. Enable the peripheral interrupts using `__enableInterrupt()`.
- *
- * ### Initialization Example
- * @code
- * // Configure target pins for SAI function
- * gpioC.setAsAltFunc(1, Gpio::PC1_SAI1_SD);
- * gpioF.setAsAltFunc(8, Gpio::PF8_SAI1_SCK);
- * gpioF.setAsAltFunc(9, Gpio::PF9_SAI1_FS);
- * 
- * sai1.enableClock(); // Supply clock
- * 
- * Sai::I2sSpecification spec = {
- *     Sai::DATA_BIT_16BIT, // dataBit
- *     Sai::CHLEN_32BIT,    // chlen
- *     Sai::STD_PHILIPS     // standard
- * };
- * 
- * // Initialize as I2S Receiver Sub
- * sai1.initializeI2sReceiverAsSub(spec);
- * sai1.__enableInterrupt(); // Enable interrupts
- * @endcode
- *
- * ### Continuous Circular DMA Transmission
- * - The driver supports streaming data continuously using circular DMA buffers.
- * - Call `transferAsCircularMode()` to start circular DMA transmissions.
- * - Call `setThreadIdOfTransferCircularDataHandler()` inside the dedicated audio thread to register the calling thread. The driver will automatically trigger/wake up the registered thread when the DMA buffer is half-full or completely filled.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class Sai
- * @brief Driver class for the Serial Audio Interface (SAI) peripheral interface.
+ * @brief Driver class for the STM32 Serial Audio Interface (SAI) audio peripheral.
+ *
+ * Inherits from `Drv` and manages I2S-compatible audio streaming over an STM32 SAI block
+ * using circular DMA ring buffers. A dedicated audio processing thread can register via
+ * `setThreadIdOfTransferCircularDataHandler()` to be awakened on half-transfer and
+ * transfer-complete DMA events.
+ *
+ * ### Initialization Example
+ * @code
+ * gpioC.setAsAltFunc(1, Gpio::PC1_SAI1_SD);
+ * gpioF.setAsAltFunc(8, Gpio::PF8_SAI1_SCK);
+ * gpioF.setAsAltFunc(9, Gpio::PF9_SAI1_FS);
+ *
+ * sai1.enableClock();
+ * Sai::I2sSpecification spec = {
+ *     Sai::DATA_BIT_16BIT,
+ *     Sai::CHLEN_32BIT,
+ *     Sai::STD_PHILIPS
+ * };
+ * sai1.initializeI2sReceiverAsSub(spec);
+ * sai1.enableInterrupt();
+ * @endcode
+ *
+ * @warning This driver is incomplete and not recommended for production use; only I2S
+ *          receiver mode on SAI1 Block B has been implemented and tested.
+ * @note Supported on STM32F4 targets with SAI hardware; on other targets
+ *       `YSS_DRV_SAI_UNSUPPORTED` is defined.
+ * @author Yoon-Ki Hong
  */
 class Sai : public Drv
 {
 public:
 	/**
 	 * @struct Config
-	 * @brief Hardware configuration structure for the SAI driver instance.
-	 *
-	 * @details
-	 * Specifies the hardware peripheral pointers and DMA channel assignments
-	 * for the SAI block. This struct is passed to the constructor and is
-	 * used for low-level hardware initialization.
+	 * @brief Hardware peripheral and DMA channel configuration for a SAI driver instance.
 	 */
 	struct Config
 	{
-		YSS_SAI_Peri *peri;            ///< Pointer to the parent SAI peripheral register block (e.g. SAI1).
-		YSS_SAI_Block_Peri *block;     ///< Pointer to the specific SAI block register (SAI1 Block A or Block B).
+		YSS_SAI_Peri *peri;            ///< Pointer to the parent SAI peripheral register block (e.g., SAI1).
+		YSS_SAI_Block_Peri *block;     ///< Pointer to the specific SAI sub-block registers (Block A or Block B).
 		Dma &txDma;                    ///< Reference to the DMA channel used for audio transmission.
-		Dma::dmaInfo_t txDmaInfo;      ///< DMA configuration parameters for the transmit channel.
+		Dma::dmaInfo_t txDmaInfo;      ///< DMA transfer parameters for the transmit channel.
 		Dma &rxDma;                    ///< Reference to the DMA channel used for audio reception.
-		Dma::dmaInfo_t rxDmaInfo;      ///< DMA configuration parameters for the receive channel.
+		Dma::dmaInfo_t rxDmaInfo;      ///< DMA transfer parameters for the receive channel.
 	};
 
 	/**
 	 * @struct I2sSpecification
-	 * @brief I2S audio format specification for SAI initialization.
-	 *
-	 * @details
-	 * Defines the audio data format (bit depth, channel length, and framing
-	 * standard) for I2S-compatible operation through the SAI peripheral.
-	 * Use the `I2S` enum constants defined in this class to populate these fields.
+	 * @brief I2S audio framing specification for SAI initialization.
+	 * @note Populate fields using the constants defined in `Sai::I2S`.
 	 */
 	struct I2sSpecification
 	{
-		uint8_t dataBit;   ///< Audio data bit depth (use I2S::DATA_BIT_16BIT, DATA_BIT_24BIT, or DATA_BIT_32BIT).
-		uint8_t chlen;     ///< Channel length in bits per frame slot (use I2S::CHLEN_16BIT or CHLEN_32BIT).
-		uint8_t standard;  ///< Audio framing standard (use I2S::STD_PHILIPS for I2S Philips standard).
+		uint8_t dataBit;   ///< Audio sample bit depth (`I2S::DATA_BIT_16BIT`, `DATA_BIT_24BIT`, or `DATA_BIT_32BIT`).
+		uint8_t chlen;     ///< Channel slot bit length (`I2S::CHLEN_16BIT` or `CHLEN_32BIT`).
+		uint8_t standard;  ///< Serial audio framing standard (`I2S::STD_PHILIPS`).
 	};
 
+	/**
+	 * @enum I2S
+	 * @brief Hardware register encodings for I2S data width, channel slot length, and protocol standard.
+	 */
 	enum I2S
 	{
-		DATA_BIT_16BIT = 4,
-		DATA_BIT_24BIT = 6,
-		DATA_BIT_32BIT = 7,
+		DATA_BIT_16BIT = 4, ///< 16-bit audio sample data width
+		DATA_BIT_24BIT = 6, ///< 24-bit audio sample data width
+		DATA_BIT_32BIT = 7, ///< 32-bit audio sample data width
 
-		CHLEN_16BIT = 0,
-		CHLEN_32BIT = 1,
+		CHLEN_16BIT = 0,    ///< 16-bit channel slot length
+		CHLEN_32BIT = 1,    ///< 32-bit channel slot length
 
-		STD_PHILIPS = 0,
+		STD_PHILIPS = 0,    ///< Philips I2S standard
 	};
 
+	/**
+	 * @brief Constructs a Sai driver instance.
+	 * @param[in] drvConfig Base `Drv` hardware setup configuration.
+	 * @param[in] config SAI block and DMA channel configuration.
+	 */
 	Sai(const Drv::setup_t drvConfig, const Config config);
 
+	/**
+	 * @brief Initializes the SAI block as an I2S slave (sub) receiver.
+	 * @param[in] spec Audio format specification (bit width, channel length, standard).
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 */
 	error_t initializeI2sReceiverAsSub(const I2sSpecification &spec);
 
+	/**
+	 * @brief Initializes the SAI block as an I2S master (main) transmitter.
+	 * @param[in] spec Audio format specification (bit width, channel length, standard).
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 */
 	error_t initializeI2sTransmitterAsMain(const I2sSpecification &spec);
 
 	/**
-	 * @brief Transmits the configured buffer in circular mode via DMA.
-	 * @details When the buffer transfer reaches the end, it automatically rolls back to the beginning of the buffer
-	 *          and repeats the transmission. The loop continues until the stop() function is called.
-	 *          If setThreadIdOfTransferCircularDataHandler() is called beforehand to register a handler thread,
-	 *          the handler thread will be notified/triggered when the buffer is half-full or completely filled/transmitted.
-	 * 
-	 * @param[in] src Pointer to the circular data buffer to be transmitted.
-	 * @param[in] size The size of the circular data buffer in bytes. Maximum size is 0xFFFF.
+	 * @brief Starts continuous circular DMA transfer on the specified ring buffer.
+	 * @param[in] src Pointer to the circular DMA audio buffer.
+	 * @param[in] size Circular buffer size in bytes (maximum `0xFFFF`).
+	 * @note If `setThreadIdOfTransferCircularDataHandler()` was called, the registered
+	 *       handler thread is notified on half-transfer and complete-transfer events.
 	 */
 	void transferAsCircularMode(void *src, uint16_t size);
 
 	/**
-	 * @brief Registers the thread ID of the calling thread as the handler thread for circular mode DMA data.
-	 * @details Call this function once from the thread dedicated to processing circular buffer transfers.
+	 * @brief Registers the calling thread as the handler awakened by circular DMA events.
+	 * @note Invoke once from the dedicated audio-processing thread prior to starting transfers.
 	 */
 	void setThreadIdOfTransferCircularDataHandler(void);
 
 	/**
-	 * @brief Gets the accumulated count of audio words transmitted out of the ring buffer.
-	 * @details Valid only in transmitter mode.
-	 * @return uint32_t Total number of audio words transmitted since the last `transferAsCircularMode()` call.
+	 * @brief Gets the number of transmitted audio words available to refill in the ring buffer.
+	 * @return Number of audio words transmitted since the last release.
+	 * @pre Peripheral must be configured in transmitter mode.
 	 */
 	uint32_t getTxCount(void);
 
 	/**
-	 * @brief Gets the accumulated count of audio words received into the ring buffer.
-	 * @details Valid only in receiver mode.
-	 * @return uint32_t Total number of audio words received since the last `transferAsCircularMode()` call.
+	 * @brief Gets the number of received audio words available to read in the ring buffer.
+	 * @return Number of audio words received since the last release.
+	 * @pre Peripheral must be configured in receiver mode.
 	 */
 	uint32_t getRxCount(void);
 
 	/**
-	 * @brief Gets a pointer to the current position of the DMA ring buffer.
-	 *
-	 * @details
-	 * Returns a pointer to the oldest unprocessed audio data in the ring buffer.
-	 * After processing, call `releaseBuffer()` with the number of consumed samples
-	 * to free those slots for new incoming data.
-	 *
-	 * @return void* Pointer to the oldest unprocessed audio data in the ring buffer.
+	 * @brief Gets a pointer to the oldest unprocessed audio data in the DMA ring buffer.
+	 * @return Pointer to the current consumer position in the ring buffer.
+	 * @note Call `releaseBuffer()` after consuming samples to free ring buffer slots.
 	 */
 	void* getCurrrentBuffer(void);
 
 	/**
-	 * @brief Releases the specified number of audio samples from the ring buffer.
-	 *
-	 * @details
-	 * Advances the ring buffer's consumer (tail) pointer by `count` positions,
-	 * freeing those slots for new incoming audio data. Must be called after
-	 * processing data returned by `getCurrrentBuffer()`.
-	 *
-	 * @param[in] count Number of audio samples to release from the buffer.
+	 * @brief Advances the ring buffer consumer pointer by the specified number of samples.
+	 * @param[in] count Number of audio samples consumed from `getCurrrentBuffer()`.
 	 */
 	void releaseBuffer(int32_t count);
 
 	/**
-	 * @brief Flushes any pending audio data in the SAI and DMA hardware FIFOs.
-	 *
-	 * @details
-	 * Resets the internal DMA and SAI FIFOs to discard any partially
-	 * transferred audio data. Typically called before stopping or restarting
-	 * circular mode transfers.
+	 * @brief Flushes pending audio data from the SAI and DMA hardware FIFOs.
+	 * @note Typically called before stopping or restarting circular mode transfers.
 	 */
 	void flush(void);
 
 private :
-	YSS_SAI_Peri *mPeri;
-	YSS_SAI_Block_Peri *mBlock;
-	Dma *mTxDma, *mRxDma, *mCurrentDma;
-	Dma::dmaInfo_t mTxDmaInfo, mRxDmaInfo;
-	uint8_t *mDataBuffer, mDataSize;
-	int32_t mLastTransferIndex, mTransferBufferSize, mLastCheckCount;
+	YSS_SAI_Peri *mPeri;                                           ///< Pointer to the parent SAI peripheral registers.
+	YSS_SAI_Block_Peri *mBlock;                                    ///< Pointer to the SAI sub-block registers.
+	Dma *mTxDma, *mRxDma, *mCurrentDma;                            ///< TX, RX, and currently active DMA channel pointers.
+	Dma::dmaInfo_t mTxDmaInfo, mRxDmaInfo;                         ///< Hardware DMA configuration descriptors for TX and RX.
+	uint8_t *mDataBuffer, mDataSize;                               ///< Circular DMA buffer pointer and per-sample byte size.
+	int32_t mLastTransferIndex, mTransferBufferSize, mLastCheckCount; ///< Ring buffer DMA index and delta-tracking counters.
 };
 
 #endif

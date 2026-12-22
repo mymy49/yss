@@ -30,222 +30,171 @@ typedef volatile uint32_t			YSS_USB_Device_TypeDef;
 
 /**
  * @file Usbd.h
- * @brief USB Device (USBD) driver class header file.
- *
- * ### Initialization Flow
- * 1. Configure target pins (VBUS, D-, D+, ID) as alternative functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Construct/configure a class extending `UsbClass` (e.g. `UsbClass_NuvotonCdc` or custom class).
- * 4. Initialize the USBD peripheral using `initialize()` passing the `UsbClass` reference.
- * 5. Enable USBD interrupts using `__enableInterrupt()`.
- *
- * ### Initialization Example
- * @code
- * // Configure target pins for USB device
- * gpioA.setAsAltFunc(12, Gpio::PA12_USB_VBUS); // VBUS
- * gpioA.setAsAltFunc(13, Gpio::PA13_USBD_DN);   // D-
- * gpioA.setAsAltFunc(14, Gpio::PA14_USBD_DP);   // D+
- * gpioA.setAsAltFunc(15, Gpio::PA15_USB_OTG_ID);// ID
- * 
- * usbd.enableClock(); // Supply clock
- * 
- * // Configure UsbClass (e.g. Nuvoton CDC subclass)
- * UsbClass_NuvotonCdc cdc;
- * cdc.initialize(cdcConfig);
- * 
- * usbd.initialize(cdc); // Connect middleware class to the USBD driver
- * usbd.__enableInterrupt(); // Enable interrupts
- * @endcode
- *
- * ### Middleware Architecture
- * - The driver acts as a low-level transceiver. It handles packet reception, transmission, endpoint stalling, and addresses.
- * - Higher-level USB protocols (CDC, Audio, MSC, HID) are implemented as classes deriving from `UsbClass`. The driver routes setup packets and endpoint requests directly to the registered `UsbClass` instance.
+ * @brief USB Device (USBD) peripheral controller driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class Usbd
- * @brief USB Device (USBD) driver class.
- * 
- * @warning The USBD driver is not intended to be used directly by the user application.
- *          Refer to the USB Classes defined in the /inc/UsbClass folder for details.
+ * @brief Low-level USB Device (USBD) peripheral controller driver class.
+ *
+ * Inherits from `Drv` and manages endpoint packet transmission/reception, control endpoint
+ * setup transfers, endpoint STALL/halt handling, and host-assigned device addressing.
+ * Protocol-specific USB device classes (e.g., CDC, DualCDC, Audio 1.0) inherit from
+ * `UsbClass` and bind to `Usbd` via `initialize(UsbClass &)`.
+ *
+ * ### Initialization Example
+ * @code
+ * gpioA.setAsAltFunc(12, Gpio::PA12_USB_VBUS);
+ * gpioA.setAsAltFunc(13, Gpio::PA13_USBD_DN);
+ * gpioA.setAsAltFunc(14, Gpio::PA14_USBD_DP);
+ * gpioA.setAsAltFunc(15, Gpio::PA15_USB_OTG_ID);
+ *
+ * usbd.enableClock();
+ * UsbClass_NuvotonCdc cdc;
+ * cdc.initialize(cdcConfig);
+ * usbd.initialize(cdc);
+ * usbd.enableInterrupt();
+ * @endcode
+ *
+ * @warning Application code should interact with a concrete `UsbClass` implementation
+ *          (under `usb_class/`) rather than calling low-level `Usbd` endpoint methods directly.
+ * @note Supported on Nuvoton M480 / M4xx / M251 targets; on other targets
+ *       `YSS_DRV_USBD_UNSUPPORTED` is defined.
+ * @author Yoon-Ki Hong
  */
 class Usbd : public Drv
 {
 public :
+	/**
+	 * @struct setup_t
+	 * @brief Hardware setup configuration structure for the USBD driver.
+	 */
 	struct setup_t
 	{
-		YSS_USB_Device_TypeDef *dev;
+		YSS_USB_Device_TypeDef *dev; ///< Pointer to the hardware USB device peripheral register block.
 	};
 
 	/**
-	 * @brief Constructor for the Usbd class.
-	 *
-	 * @param[in] drvSetup Base driver setup configuration (clock, NVIC function pointers).
-	 * @param[in] setup    USBD-specific hardware setup (pointer to the USB device peripheral).
+	 * @brief Constructs a Usbd driver instance.
+	 * @param[in] drvSetup Base `Drv` hardware setup configuration.
+	 * @param[in] setup USBD-specific peripheral setup configuration.
 	 */
 	Usbd(const Drv::setup_t drvSetup, const setup_t setup);
 
 	/**
-	 * @brief Initializes the USB Device peripheral and links it to a USB class handler.
-	 *
-	 * @details
-	 * Configures the USB Device hardware (endpoint 0, interrupt masks, device address 0)
-	 * and registers the `UsbClass` object that will handle all USB setup and data
-	 * transactions (control, bulk, interrupt endpoints).
-	 *
-	 * @param[in] obj Reference to the `UsbClass` object implementing the USB protocol class.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Initializes the USB Device controller and binds it to a `UsbClass` protocol handler.
+	 * @param[in] obj Reference to the `UsbClass` instance handling descriptors, setup, and endpoints.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
 	 */
 	error_t initialize(UsbClass &obj);
 
 	/**
-	 * @brief Transmits data on the specified USB IN endpoint.
-	 *
-	 * @details
-	 * Queues the data buffer for transmission on the given endpoint number.
-	 * If `response` is true, the function waits until the host acknowledges
-	 * the data packet (useful for control endpoint zero-length status stage).
-	 *
-	 * @param[in] ep       Endpoint number (IN direction).
-	 * @param[in] src      Pointer to the data payload buffer to transmit.
-	 * @param[in] size     Number of bytes to transmit.
-	 * @param[in] response If true, waits for the host ACK before returning.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Transmits a payload buffer on the specified USB IN endpoint.
+	 * @param[in] ep Target IN endpoint number.
+	 * @param[in] src Pointer to the source buffer to send.
+	 * @param[in] size Number of bytes to send.
+	 * @param[in] response If true, waits for host ACK completion before returning (default: false).
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
 	 */
 	error_t send(uint8_t ep, void *src, uint16_t size, bool response = false);
 
 	/**
-	 * @brief Stalls (halts) the specified endpoint.
-	 *
-	 * @details
-	 * Sets the STALL condition on the given endpoint, causing the USB hardware
-	 * to respond with a STALL handshake to the next host transaction on that
-	 * endpoint. Typically used to signal an unsupported request to the host.
-	 *
+	 * @brief Sets the STALL (halt) handshake condition on the specified endpoint.
 	 * @param[in] ep Endpoint number to stall.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
 	 */
 	error_t stall(uint8_t ep);
 
 	/**
 	 * @brief Clears the STALL (halt) condition on the specified endpoint.
-	 *
-	 * @details
-	 * Removes the STALL handshake from the given endpoint, restoring normal
-	 * operation. This is called in response to a `ClearFeature(ENDPOINT_HALT)`
-	 * control request from the host.
-	 *
-	 * @param[in] ep Endpoint number to clear the STALL condition on.
+	 * @param[in] ep Endpoint number to un-stall (e.g., in response to `ClearFeature(ENDPOINT_HALT)`).
 	 */
 	void clearFeature(uint8_t ep);
 
 	/**
-	 * @brief Flushes (discards) pending OUT setup data received on endpoint 0.
-	 *
-	 * @details
-	 * Clears the internal setup OUT data buffer and resets the associated flag.
-	 * Called after consuming the setup OUT payload to prepare for the next
-	 * control transaction.
+	 * @brief Discards any buffered control-endpoint OUT setup data and clears the ready flag.
 	 */
 	void flushSetupOutData(void);
 
 	/**
-	 * @brief Sets the USB device address assigned by the host.
-	 *
-	 * @details
-	 * Programs the USB device address register with the address assigned by
-	 * the host during the SET_ADDRESS control request. Must be called after
-	 * the status stage of the SET_ADDRESS transaction completes.
-	 *
-	 * @param[in] address The USB device address assigned by the host (1–127).
+	 * @brief Sets the host-assigned USB device address (1–127) after the SET_ADDRESS status stage.
+	 * @param[in] address USB device address assigned by the host.
 	 */
 	void setAddress(uint8_t address);
 
 	/**
-	 * @brief Blocks until OUT setup data is received on endpoint 0 or timeout occurs.
-	 *
-	 * @details
-	 * Waits (yielding the current thread) until the host sends OUT data on
-	 * the control endpoint, or until the specified timeout elapses. Used to
-	 * implement blocking control transfer data-stage reads.
-	 *
-	 * @param[in] timeout Timeout duration in milliseconds.
-	 * @return error_t Returns ERROR_NONE if data was received, or an error code on timeout.
+	 * @brief Yields until OUT setup data arrives on endpoint 0 or `timeout` milliseconds elapse.
+	 * @param[in] timeout Maximum wait duration in milliseconds.
+	 * @return `error_t::ERROR_NONE` if setup OUT data arrived, or a timeout error code.
 	 */
 	error_t waitUntilRxSetupOutData(uint32_t timeout);
 
 	/**
-	 * @brief Gets the size of the last received setup OUT data payload.
-	 *
-	 * @return uint8_t Number of bytes in the received setup OUT data buffer.
+	 * @brief Gets the byte length of the last received control-endpoint setup OUT payload.
+	 * @return Number of valid bytes in the setup OUT buffer.
 	 */
 	uint8_t getSetupOutDataSize(void);
 
 	/**
-	 * @brief Gets a pointer to the internal setup OUT data buffer.
-	 *
-	 * @details
-	 * Returns a pointer to the raw setup OUT data bytes received from the host.
-	 * The valid byte count is given by `getSetupOutDataSize()`.
-	 * After processing, call `flushSetupOutData()` to reset the buffer.
-	 *
-	 * @return uint8_t* Pointer to the setup OUT data buffer.
+	 * @brief Gets a pointer to the internal control-endpoint setup OUT data buffer.
+	 * @return Pointer to the setup OUT payload (length given by `getSetupOutDataSize()`).
+	 * @note Call `flushSetupOutData()` after consuming the buffer.
 	 */
 	uint8_t* getSetupOutDataPointer(void);
 
 	/**
-	 * @brief Reads OUT data received from the host on the specified endpoint.
-	 *
-	 * @details
-	 * Copies up to `size` bytes of OUT endpoint data from the hardware FIFO or
-	 * internal buffer into the destination buffer `des`.
-	 *
-	 * @param[in]  ep   Endpoint number (OUT direction).
-	 * @param[out] des  Pointer to the destination buffer.
-	 * @param[in]  size Maximum number of bytes to read.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Copies received OUT endpoint payload bytes into `des`.
+	 * @param[in] ep Target OUT endpoint number.
+	 * @param[out] des Destination buffer receiving the OUT endpoint bytes.
+	 * @param[in] size Maximum number of bytes to copy.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
 	 */
 	error_t getOutRxData(uint8_t ep, void* des, uint8_t size);
 
 	/**
-	 * @brief Gets the number of bytes received on the specified OUT endpoint.
-	 *
-	 * @param[in] ep Endpoint number (OUT direction).
-	 * @return uint32_t Number of bytes available in the OUT endpoint receive buffer.
+	 * @brief Gets the number of unread bytes currently buffered on the specified OUT endpoint.
+	 * @param[in] ep Target OUT endpoint number.
+	 * @return Number of bytes available on the OUT endpoint.
 	 */
 	uint32_t getOutRxDataSize(uint8_t ep);
 
 	/**
-	 * @brief USB Device interrupt service routine handler.
-	 *
-	 * @details
-	 * Processes all pending USB interrupt flags (reset, setup, data transfer,
-	 * SOF, etc.) and dispatches events to the registered `UsbClass` handler.
-	 * Must be called from the hardware USB ISR vector. Do NOT call directly
-	 * from user application code.
+	 * @brief USB Device hardware interrupt service routine handler.
+	 * @warning System function — called from the hardware USBD interrupt vector only.
 	 */
 	void isr(void);
 
 private :
-	UsbClass *mUsbClass;
-	uint8_t mSetupOutData[64], mSetupOutDataSize;
-	bool mSetupOutDataFlag;
+	UsbClass *mUsbClass;                          ///< Bound USB protocol class handler.
+	uint8_t mSetupOutData[64], mSetupOutDataSize; ///< EP0 setup OUT payload buffer and byte count.
+	bool mSetupOutDataFlag;                       ///< True when unread EP0 setup OUT data is available.
 
 #if defined(__M480_FAMILY) || defined(__M4xx_FAMILY) || defined(__M251_SUBFAMILY)
-	YSS_USB_Device_TypeDef *mDev;
-	uint8_t *mSetupRxBuffer;
-	uint8_t mMaxPayload[USBD_MAX_EP];
-	uint8_t mInEpAllocTable[USBD_MAX_EP_COUNT];
-	uint8_t mOutEpAllocTable[USBD_MAX_EP_COUNT];
-	uint8_t mOutRxSize[USBD_MAX_EP];
-	uint16_t mInSendingSize;
-	uint8_t *mInSendingBuffer;
-	uint8_t mNewAddress;
-	bool mInSendingCompleteFlag;
-	bool mNewAddressUpdateFlag;
+	YSS_USB_Device_TypeDef *mDev;                 ///< Pointer to the Nuvoton USBD hardware registers.
+	uint8_t *mSetupRxBuffer;                      ///< Pointer to the hardware setup packet SRAM buffer.
+	uint8_t mMaxPayload[USBD_MAX_EP];             ///< Maximum packet size per hardware endpoint buffer.
+	uint8_t mInEpAllocTable[USBD_MAX_EP_COUNT];   ///< Logical IN endpoint to hardware buffer index map.
+	uint8_t mOutEpAllocTable[USBD_MAX_EP_COUNT];  ///< Logical OUT endpoint to hardware buffer index map.
+	uint8_t mOutRxSize[USBD_MAX_EP];              ///< Received byte count per OUT hardware endpoint buffer.
+	uint16_t mInSendingSize;                      ///< Remaining bytes to transmit on the active IN transfer.
+	uint8_t *mInSendingBuffer;                    ///< Current source pointer for multi-packet IN transfers.
+	uint8_t mNewAddress;                          ///< Pending host-assigned USB address awaiting status stage.
+	bool mInSendingCompleteFlag;                  ///< Flag set when the active IN transfer completes.
+	bool mNewAddressUpdateFlag;                   ///< Flag indicating `mNewAddress` must be committed after status stage.
 
+	/**
+	 * @brief Copies bytes between USB SRAM endpoint memory and system RAM.
+	 * @param[out] des Destination byte pointer.
+	 * @param[in] src Source byte pointer.
+	 * @param[in] size Number of bytes to copy.
+	 */
 	void copyBuffer(uint8_t *des, uint8_t *src, uint16_t size);
 
+	/**
+	 * @brief Queues the next packet chunk of an ongoing multi-packet IN transfer.
+	 * @param[in] epBufNum Hardware endpoint buffer index.
+	 */
 	void sendRemainingData(uint8_t epBufNum);
 
 #endif

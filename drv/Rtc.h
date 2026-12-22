@@ -8,40 +8,8 @@
 /**
  * @file Rtc.h
  * @brief Real-Time Clock (RTC) driver class header file.
- *
- * @details
- * This file provides the driver class for the on-chip Real-Time Clock (RTC)
- * peripheral. The RTC maintains a calendar and/or a free-running counter
- * backed by a low-power clock source (typically the 32.768 kHz LSE crystal
- * or the internal LSI oscillator), allowing it to continue operating even
- * when the main MCU power domain is in low-power or standby mode.
- *
- * ### Supported Targets
- * - STM32F4, STM32F7, STM32G4, STM32L0 — calendar (year/month/day/hour/
- *   min/sec) and subsecond register support.
- *
- * Currently the driver is conditionally disabled (`#if false`). To enable it
- * for a supported target, update the preprocessor condition in this file and
- * configure the appropriate clock source in the system clock initialization.
- *
- * ### Initialization Flow (when enabled)
- * 1. Select and enable the RTC clock source (LSE or LSI) via the Clock driver.
- * 2. Call `init()` passing the clock source and frequency.
- * 3. Optionally set the initial calendar values using `setYear()`,
- *    `setMonth()`, etc.
- * 4. Call `refresh()` periodically if polling-based calendar reads are needed.
- *
- * ### Calendar Read Example
- * @code
- * rtc.init(RTC_LSE, 32768); // Use 32.768 kHz LSE crystal
- *
- * uint8_t year  = rtc.getYear();
- * uint8_t month = rtc.getMonth();
- * uint8_t day   = rtc.getDay();
- * uint8_t hour  = rtc.getHour();
- * uint8_t min   = rtc.getMin();
- * uint8_t sec   = rtc.getSec();
- * @endcode
+ * @note Currently conditionally disabled via `#if false`; `YSS_DRV_RTC_UNSUPPORTED` is defined.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_RTC__H_
@@ -51,11 +19,7 @@
 
 #if false
 
-#define USE_RTC_INTERFACE
-
 typedef volatile uint32_t		YSS_RTC_Peri; ///< Hardware RTC peripheral register type
-
-#include "rtc/define_rtc_stm32f4_f7_g4.h"
 
 #else
 
@@ -66,198 +30,179 @@ typedef volatile uint32_t		YSS_RTC_Peri; ///< Hardware RTC peripheral register t
 #ifndef YSS_DRV_RTC_UNSUPPORTED
 
 #include "Drv.h"              ///< Base driver class (clock, NVIC, reset management)
-#include <sac/RtcCalendar.h>  ///< RTC calendar interface abstraction class
 
-#if defined(USE_CALENDAR)
-class Rtc : public Drv, public sac::RtcCalendar
-#elif defined(USE_RTC_INTERFACE)
-class Rtc : public Drv, public sac::Rtc
-#else
 /**
  * @class Rtc
- * @brief Driver class for the Real-Time Clock (RTC) peripheral.
+ * @brief Driver class for on-chip Real-Time Clock (RTC) and calendar peripherals.
  *
- * @details
- * Provides access to the hardware RTC for timekeeping with or without
- * full calendar functionality, depending on the target MCU and the
- * selected interface class (`sac::RtcCalendar` or `sac::Rtc`).
+ * Inherits from `Drv` and provides low-power timekeeping through either a 32-bit
+ * free-running counter or hardware BCD calendar registers (year, month, day, weekday,
+ * hour, minute, second, sub-second) backed by LSE/LSI oscillators on supported STM32
+ * targets (F4/F7/G4/L0). Hardware write-protection is managed internally via `unprotect()`
+ * and `protect()`.
  *
- * On STM32F4/F7/G4 targets the RTC hardware directly maintains BCD-coded
- * year, month, day, weekday, hour, minute, second, and sub-second registers.
- * These are accessible through the get/set family of functions below.
+ * ### Calendar Read Example (when enabled)
+ * @code
+ * rtc.init(RTC_LSE, 32768); // Use 32.768 kHz LSE crystal
  *
- * The RTC peripheral is write-protected by hardware; `unprotect()` and
- * `protect()` are called internally around register writes.
+ * uint8_t year  = rtc.getYear();
+ * uint8_t month = rtc.getMonth();
+ * uint8_t day   = rtc.getDay();
+ * uint8_t hour  = rtc.getHour();
+ * uint8_t min   = rtc.getMin();
+ * uint8_t sec   = rtc.getSec();
+ * @endcode
+ *
+ * @author Yoon-Ki Hong
  */
 class Rtc : public Drv
-#endif
 {
 	YSS_RTC_Peri *mPeri; ///< Pointer to the hardware RTC peripheral register block.
 
 	/**
-	 * @brief Removes the hardware write protection from the RTC registers.
-	 * @details Called internally before writing to calendar or counter registers.
+	 * @brief Removes hardware write protection from the RTC registers before write access.
 	 */
 	void unprotect(void);
 
 	/**
-	 * @brief Re-applies the hardware write protection to the RTC registers.
-	 * @details Called internally after writing to calendar or counter registers.
+	 * @brief Re-applies hardware write protection to the RTC registers after write access.
 	 */
 	void protect(void);
 
   public:
 	/**
-	 * @brief Constructor for the Rtc class.
-	 *
-	 * @param[in] peri        Pointer to the hardware RTC peripheral register block.
-	 * @param[in] clockFunc   Function pointer to enable/disable the RTC peripheral clock.
-	 * @param[in] nvicFunc    Function pointer to enable/disable the RTC NVIC interrupt.
-	 * @param[in] resetFunc   Function pointer to reset the RTC peripheral hardware.
+	 * @brief Constructs an Rtc driver instance.
+	 * @param[in] peri Pointer to the hardware RTC peripheral register block.
+	 * @param[in] clockFunc Callback to enable or disable the RTC peripheral clock.
+	 * @param[in] nvicFunc Callback to enable or disable the RTC NVIC interrupt.
+	 * @param[in] resetFunc Callback to reset the RTC peripheral hardware.
 	 */
 	Rtc(YSS_RTC_Peri *peri, void (*clockFunc)(bool en), void (*nvicFunc)(bool en), void (*resetFunc)(void));
 
 	/**
-	 * @brief Initializes and starts the RTC peripheral.
-	 *
-	 * @details
-	 * Configures the RTC clock source, prescaler, and optional LSE drive
-	 * strength, then starts the RTC counter. Must be called before any
-	 * calendar or counter access functions.
-	 *
-	 * @param[in] src      RTC clock source selector (target-specific define).
-	 * @param[in] freq     Frequency of the selected clock source in Hz (e.g. 32768).
-	 * @param[in] lseDrive LSE oscillator drive strength (0 = lowest, 3 = highest).
-	 *                     Only applicable when LSE is selected as the clock source.
-	 * @return bool        Returns true on success, false on initialization failure.
+	 * @brief Initializes and starts the RTC peripheral with the selected clock source.
+	 * @param[in] src Target-specific RTC clock source selector (e.g., LSE or LSI).
+	 * @param[in] freq Frequency of the selected clock source in Hz (e.g., 32768).
+	 * @param[in] lseDrive LSE oscillator drive strength (0 = lowest, 3 = highest; default: 0).
+	 * @return True on success, false on initialization failure.
+	 * @pre Must be called before reading or writing calendar/counter values.
 	 */
 	bool init(uint8_t src, uint32_t freq, uint8_t lseDrive = 0);
 
 	/**
-	 * @brief Refreshes the internally cached calendar values from hardware registers.
-	 *
-	 * @details
-	 * On some targets, reading the RTC calendar registers requires a specific
-	 * shadowing procedure. Call this function before reading calendar fields
-	 * if polling-based access is used.
+	 * @brief Refreshes internally cached or shadowed calendar register values from hardware.
+	 * @note Call before polling calendar fields on targets that use shadow registers.
 	 */
 	void refresh(void);
 
 	/**
-	 * @brief Gets the current RTC free-running counter value.
-	 *
-	 * @return uint32_t The 32-bit RTC counter value.
+	 * @brief Gets the current 32-bit RTC free-running counter value.
+	 * @return Current 32-bit counter value.
 	 */
 	uint32_t getCounter(void);
 
 	/**
-	 * @brief Sets the RTC free-running counter to the specified value.
-	 *
-	 * @param[in] cnt The counter value to set.
-	 * @return bool   Returns true on success.
+	 * @brief Sets the 32-bit RTC free-running counter value.
+	 * @param[in] cnt Target counter value.
+	 * @return True on success, false on failure.
 	 */
 	bool setCounter(uint32_t cnt);
 
 #if defined(STM32F7) || defined(STM32F4) || defined(STM32L0) || defined(STM32G4)
 	/**
-	 * @brief Gets the current year from the RTC calendar (BCD format, 0–99).
-	 * @return uint8_t Two-digit year value (e.g. 24 for 2024).
+	 * @brief Gets the current two-digit year from the RTC calendar (0–99).
+	 * @return Two-digit year value (e.g., 24 for 2024).
 	 */
 	uint8_t getYear(void);
 
 	/**
-	 * @brief Sets the year in the RTC calendar.
+	 * @brief Sets the two-digit year in the RTC calendar.
 	 * @param[in] year Two-digit year value (0–99).
-	 * @return bool    Returns true on success.
+	 * @return True on success, false on failure.
 	 */
 	bool setYear(uint8_t year);
 
 	/**
 	 * @brief Gets the current month from the RTC calendar (1–12).
-	 * @return uint8_t Month value.
+	 * @return Month value (1–12).
 	 */
 	uint8_t getMonth(void);
 
 	/**
 	 * @brief Sets the month in the RTC calendar.
 	 * @param[in] month Month value (1–12).
-	 * @return bool     Returns true on success.
+	 * @return True on success, false on failure.
 	 */
 	bool setMonth(uint8_t month);
 
 	/**
 	 * @brief Gets the current day of the month from the RTC calendar (1–31).
-	 * @return uint8_t Day value.
+	 * @return Day-of-month value (1–31).
 	 */
 	uint8_t getDay(void);
 
 	/**
 	 * @brief Sets the day of the month in the RTC calendar.
-	 * @param[in] day Day value (1–31).
-	 * @return bool   Returns true on success.
+	 * @param[in] day Day-of-month value (1–31).
+	 * @return True on success, false on failure.
 	 */
 	bool setDay(uint8_t day);
 
 	/**
 	 * @brief Gets the current weekday from the RTC calendar.
-	 * @return uint8_t Weekday value (1 = Monday … 7 = Sunday, hardware-dependent).
+	 * @return Weekday value (1 = Monday .. 7 = Sunday, hardware-dependent).
 	 */
 	uint8_t getWeekDay(void);
 
 	/**
 	 * @brief Sets the weekday in the RTC calendar.
 	 * @param[in] weekDay Weekday value.
-	 * @return bool       Returns true on success.
+	 * @return True on success, false on failure.
 	 */
 	bool setWeekDay(uint8_t weekDay);
 
 	/**
 	 * @brief Gets the current hour from the RTC calendar (0–23).
-	 * @return uint8_t Hour value in 24-hour format.
+	 * @return Hour value in 24-hour format.
 	 */
 	uint8_t getHour(void);
 
 	/**
 	 * @brief Sets the hour in the RTC calendar.
 	 * @param[in] hour Hour value (0–23).
-	 * @return bool    Returns true on success.
+	 * @return True on success, false on failure.
 	 */
 	bool setHour(uint8_t hour);
 
 	/**
 	 * @brief Gets the current minute from the RTC calendar (0–59).
-	 * @return uint8_t Minute value.
+	 * @return Minute value (0–59).
 	 */
 	uint8_t getMin(void);
 
 	/**
 	 * @brief Sets the minute in the RTC calendar.
 	 * @param[in] min Minute value (0–59).
-	 * @return bool   Returns true on success.
+	 * @return True on success, false on failure.
 	 */
 	bool setMin(uint8_t min);
 
 	/**
 	 * @brief Gets the current second from the RTC calendar (0–59).
-	 * @return uint8_t Second value.
+	 * @return Second value (0–59).
 	 */
 	uint8_t getSec(void);
 
 	/**
 	 * @brief Sets the second in the RTC calendar.
 	 * @param[in] min Second value (0–59).
-	 * @return bool   Returns true on success.
+	 * @return True on success, false on failure.
 	 */
 	bool setSec(uint8_t min);
 
 	/**
-	 * @brief Gets the sub-second fractional value from the RTC register.
-	 *
-	 * @details
-	 * Returns the raw sub-second countdown register value. The resolution
-	 * depends on the RTC input clock frequency and the configured prescaler.
-	 *
-	 * @return uint16_t Raw sub-second register value.
+	 * @brief Gets the raw sub-second countdown register value from the RTC.
+	 * @return Raw sub-second register value (resolution depends on RTC prescaler).
 	 */
 	uint16_t getSubsec(void);
 #endif

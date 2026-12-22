@@ -13,219 +13,180 @@
 
 /**
  * @file Uart.h
- * @brief Universal Asynchronous Receiver Transmitter (UART) driver class header file.
+ * @brief Universal Asynchronous Receiver/Transmitter (UART) base driver class header file.
+ * @author Yoon-Ki Hong
+ */
+
+/**
+ * @class Uart
+ * @brief Abstract base driver class for UART asynchronous serial peripherals.
  *
- * ### Initialization Flow
- * 1. Configure the GPIO pins related to the UART as alternative functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Initialize the UART driver, setting the baud rate, mode, stop bits, parity, and receive buffer configuration using `initialize()`.
- * 4. Enable the peripheral interrupts using `__enableInterrupt()`.
+ * Inherits from `Drv` (including `Mutex` locking) and provides a ring-buffer-backed
+ * asynchronous reception interface (`getRxByte()`, `getRxCount()`, `getRxBuffer()`,
+ * `releaseRxBuffer()`, `waitUntilReceive()`, `clear()`) alongside target-specific virtual
+ * `transmit()` and `changeBaudrate()` methods.
  *
- * ### Initialization Example
+ * ### Initialization & Transmission Example
  * @code
- * // Configure target pins for UART function
  * gpioA.setAsAltFunc(2, Gpio::PA2_USART2_TX);
  * gpioA.setAsAltFunc(3, Gpio::PA3_USART2_RX);
- * 
- * uart2.enableClock(); // Supply clock
- * 
- * // Configure UART parameters
- * Uart::config_t uartConfig = {
- *     Uart::MODE_NORMAL,   // mode
- *     115200,              // baudrate
- *     Uart::STOP_1BIT,     // stopbit
- *     Uart::PARITY_NONE,   // parity
- *     nullptr,             // rcvBuf (nullptr for dynamic allocation)
- *     512                  // rcvBufSize (512 bytes)
+ *
+ * uart2.enableClock();
+ * const Uart::config_t uartConfig = {
+ *     Uart::MODE_NORMAL,
+ *     115200,
+ *     Uart::STOP_1BIT,
+ *     Uart::PARITY_NONE,
+ *     false,   // Hardware flow control disabled
+ *     nullptr, // Dynamically allocate RX buffer
+ *     512      // 512-byte RX ring buffer
  * };
- * 
  * uart2.initialize(uartConfig);
- * uart2.__enableInterrupt(); // Enable RX/TX interrupt handling
- * @endcode
+ * uart2.enableInterrupt();
  *
- * ### Transmission Flow
- * 1. Call `lock()` to gain exclusive access to the UART interface.
- * 2. Call `transmit()` with the data payload pointer and size, or transmit a single byte.
- * 3. Call `unlock()` to release ownership.
- *
- * ### Transmission Example
- * @code
  * char msg[] = "Hello World\r\n";
- * 
  * uart2.lock();
  * uart2.transmit(msg, sizeof(msg) - 1);
  * uart2.unlock();
  * @endcode
  *
- * ### Reception Flow
- * Reception is handled asynchronously via an internal ring buffer.
- * - Call `getRxCount()` to check the number of bytes currently stored in the buffer.
- * - Call `getRxBuffer()` to acquire the buffer pointer to the oldest valid data block.
- * - Process the data.
- * - Call `releaseRxBuffer()` with the number of bytes read to free the slots.
- * - Alternatively, call `waitUntilReceive()` to block the thread until data is received or a timeout occurs.
- *
- * ### Reception Example (Non-blocking check)
+ * ### Reception Example (Non-Blocking & Blocking)
  * @code
+ * // Non-blocking ring buffer consumption
  * uint32_t count = uart2.getRxCount();
- * if(count > 0)
+ * if (count > 0)
  * {
  *     int8_t *buf = uart2.getRxBuffer();
- *     for(uint32_t i = 0; i < count; i++)
+ *     // Process buf[0 .. count - 1]
+ *     uart2.releaseRxBuffer(count);
+ * }
+ *
+ * // Blocking wait with timeout
+ * if (uart2.waitUntilReceive(1000))
+ * {
+ *     int16_t ch = uart2.getRxByte();
+ *     if (ch >= 0)
  *     {
- *         char c = buf[i];
- *         // Process character c
+ *         // Handle received byte
  *     }
- *     uart2.releaseRxBuffer(count); // Free slots in ring buffer
  * }
  * @endcode
  *
- * ### Reception Example (Blocking wait)
- * @code
- * while(true)
- * {
- *     if(uart2.waitUntilReceive(1000)) // Wait for up to 1 second
- *     {
- *         int16_t c = uart2.getRxByte();
- *         if(c >= 0)
- *         {
- *             // Process received byte c
- *         }
- *     }
- *     else
- *     {
- *         // Timeout occurred, handle idle
- *     }
- * }
- * @endcode
- */
-
-/**
- * @class Uart
- * @brief Driver class for the Universal Asynchronous Receiver Transmitter (UART) peripheral.
+ * @author Yoon-Ki Hong
  */
 class Uart : public Drv
 {
 public:
 	/**
-	 * @brief Enumeration for UART operating modes.
+	 * @enum mode_t
+	 * @brief UART transceiver operating modes.
 	 */
 	enum mode_t : uint8_t
 	{
-		MODE_NORMAL,  ///< Standard Tx and Rx mode.
+		MODE_NORMAL,  ///< Full-duplex TX and RX mode.
 		MODE_TX_ONLY, ///< Transmitter-only mode.
 		MODE_RX_ONLY, ///< Receiver-only mode.
 		MODE_ONE_WIRE ///< Single-wire half-duplex mode.
 	};
 
 	/**
-	 * @brief Enumeration for UART stop bit configuration.
+	 * @enum stopbit_t
+	 * @brief UART frame stop-bit configurations.
 	 */
 	enum stopbit_t : uint8_t
 	{
-		STOP_1BIT = 0,
-		STOP_2BIT = 1
+		STOP_1BIT = 0, ///< 1 stop bit
+		STOP_2BIT = 1  ///< 2 stop bits
 	};
 
 	/**
-	 * @brief Enumeration for UART parity configuration.
+	 * @enum parityBit_t
+	 * @brief UART frame parity configurations.
 	 */
 	enum parityBit_t : uint8_t
 	{
-		PARITY_NONE = 0,
-		PARITY_ODD,
-		PARITY_EVEN,
-		PARITY_MARK,
-		PARITY_SPACE
+		PARITY_NONE = 0, ///< No parity bit
+		PARITY_ODD,      ///< Odd parity
+		PARITY_EVEN,     ///< Even parity
+		PARITY_MARK,     ///< Mark (forced 1) parity
+		PARITY_SPACE     ///< Space (forced 0) parity
 	};
 
 	/**
-	 * @brief Configuration parameters for UART peripheral setup.
+	 * @struct config_t
+	 * @brief Initialization configuration parameters for a UART peripheral.
 	 */
 	struct config_t
 	{
 		mode_t mode;        ///< UART operating mode.
-		uint32_t baudrate;  ///< Baud rate.
-		stopbit_t stopbit;  ///< Number of stop bits.
-		parityBit_t parity; ///< Parity setting.
-		bool hwfc;
-		void *rcvBuf;       ///< Pointer to user-allocated receive buffer (if nullptr, memory will be allocated dynamically).
-		uint32_t rcvBufSize;///< Size of the receive buffer.
+		uint32_t baudrate;  ///< Target baud rate in bps.
+		stopbit_t stopbit;  ///< Number of stop bits per frame.
+		parityBit_t parity; ///< Parity bit setting.
+		bool hwfc;          ///< True to enable RTS/CTS hardware flow control.
+		void *rcvBuf;       ///< Caller-provided RX buffer pointer (`nullptr` to allocate on heap).
+		uint32_t rcvBufSize;///< Size of the RX ring buffer in bytes.
 	};
 	
 	/**
-	 * @brief Callback handlers for UART interrupt events.
+	 * @struct handler_t
+	 * @brief Optional ISR callback handlers for UART reception and line error events.
 	 */
 	typedef struct
 	{
-		void (*dataRx)(uint8_t rxData); ///< Callback function pointer for data reception interrupt.
-		void (*frameError)(void);       ///< Callback function pointer for frame error interrupt.
-		void (*parityError)(void);      ///< Callback function pointer for parity error interrupt.
+		void (*dataRx)(uint8_t rxData); ///< ISR callback invoked on each received byte.
+		void (*frameError)(void);       ///< ISR callback invoked on framing error.
+		void (*parityError)(void);      ///< ISR callback invoked on parity error.
 	}handler_t;
 
 	/**
-	 * @brief Initializes the UART device with the specified configuration.
-	 * @details If config_t::rcvBuf is set to nullptr, the driver automatically allocates the memory of size config_t::rcvBufSize from the heap.
-	 * 
-	 * @param[in] config Configuration settings.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Initializes the UART peripheral with the specified configuration.
+	 * @param[in] config Framing, baudrate, flow control, and RX buffer parameters.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @note When `config.rcvBuf == nullptr`, a buffer of `config.rcvBufSize` bytes is allocated from the heap.
 	 */
 	error_t initialize(config_t config);
 
 	/**
-	 * @brief Changes the communication baud rate while operating.
-	 * 
-	 * @param[in] baudrate The target baud rate.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Changes the UART communication baud rate dynamically.
+	 * @param[in] baudrate New target baud rate in bps.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
 	 */
 	virtual error_t changeBaudrate(int32_t baudrate) = 0;
 	
 	/**
-	 * @brief Returns the oldest received byte in the buffer.
-	 * @details If there is no received byte available, it returns -1 (0xFFFF).
-	 *          Otherwise, it returns a value between 0x0000 and 0x00FF (the received byte).
-	 * 
-	 * @return int16_t The received byte, or -1 if the buffer is empty.
+	 * @brief Pops and returns the oldest unread byte from the RX ring buffer.
+	 * @return Unsigned byte value (`0x00`..`0xFF`), or `-1` if the buffer is empty.
 	 */
 	int16_t getRxByte(void);
 	
 	/**
-	 * @brief Gets the number of bytes currently stored in the receive buffer.
-	 * @details The pointer to the valid receive buffer can be obtained using getRxBuffer().
-	 * 
-	 * @return uint32_t Number of received bytes.
+	 * @brief Gets the number of contiguous unread bytes available from `getRxBuffer()`.
+	 * @return Number of contiguous unread bytes before the ring buffer wrap boundary.
 	 */
 	uint32_t getRxCount(void);
 
 	/**
-	 * @brief Gets the pointer to the oldest valid data block in the receive buffer.
-	 * @details Subsequent received bytes are stored sequentially. The valid range of indexes is from 0 to getRxCount() - 1.
-	 *          After consuming the data, releaseRxBuffer() must be called to release/free the buffer slots.
-	 * 
-	 * @return int8_t* Pointer to the received data.
+	 * @brief Gets a pointer to the oldest contiguous block of unread bytes in the RX ring buffer.
+	 * @return Pointer to the current tail position in `mRcvBuf` (valid indices `0 .. getRxCount() - 1`).
+	 * @note Call `releaseRxBuffer()` after consuming bytes to free space for incoming data.
 	 */
 	int8_t* getRxBuffer(void);
 	
 	/**
-	 * @brief Releases a specified number of bytes from the receive buffer after processing.
-	 * @details This function must be called to allow receiving new incoming data. 
-	 *          The count parameter must be equal to the count retrieved via getRxCount().
-	 * 
-	 * @param[in] count The number of bytes to release.
+	 * @brief Advances the RX ring buffer tail pointer to release consumed bytes.
+	 * @param[in] count Number of bytes consumed (should not exceed `getRxCount()`).
 	 */
 	void releaseRxBuffer(uint32_t count);
 	
 	/**
-	 * @brief Blocks/waits until at least one byte of data is received or timeout occurs.
-	 * @details Calls thread::yield() internally during idle waiting.
-	 * 
-	 * @param[in] timeout Timeout value in milliseconds.
-	 * @return bool Returns true if data was received, false on timeout.
+	 * @brief Yields the calling thread until at least one byte is received or `timeout` elapses.
+	 * @param[in] timeout Maximum wait time in milliseconds.
+	 * @return True if data arrived before expiration, false on timeout.
 	 */
 	bool waitUntilReceive(uint32_t timeout);
 
 	/**
-	 * @brief Flushes/clears the receive buffer.
+	 * @brief Atomically discards all unread bytes in the RX ring buffer.
 	 */
 	void clear(void);
 	
@@ -263,23 +224,32 @@ public:
 	virtual error_t transmit(int8_t data, uint32_t timeout = 1000) = 0;
 
 	/**
-	 * @brief Registers callback handler functions for UART interrupt events.
-	 * 
-	 * @param[in] handler Struct containing target interrupt callback function pointers (set to nullptr for unused interrupts).
+	 * @brief Registers ISR callback handlers for UART reception and line error interrupts.
+	 * @param[in] handler Callback function table (set unused entries to `nullptr`).
 	 */
 	void setIsrHandler(handler_t handler);
 
 	// The following are internal functions and do not need to be called by the user application.
+
+	/**
+	 * @brief Constructs a Uart base driver instance.
+	 * @param[in] drvSetup Base `Drv` hardware setup configuration.
+	 */
 	Uart(const Drv::setup_t drvSetup);
 
+	/**
+	 * @brief Pushes a single received byte into the RX ring buffer from ISR context.
+	 * @param[in] data Received byte to append.
+	 * @warning System function — called from UART RX ISR only; do not call from user code.
+	 */
 	void push(int8_t data);
 
 protected:
-	int8_t *mRcvBuf;
-	int32_t  mRcvBufSize;
-	int32_t  mTail, mHead;
-	mode_t mMode;
-	handler_t mIsrHandler;
+	int8_t *mRcvBuf;        ///< Pointer to the RX ring buffer storage.
+	int32_t  mRcvBufSize;   ///< Total RX ring buffer capacity in bytes.
+	int32_t  mTail, mHead;  ///< Consumer (`mTail`) and producer (`mHead`) ring buffer indices.
+	mode_t mMode;           ///< Configured UART operating mode.
+	handler_t mIsrHandler;  ///< Registered ISR event callback table.
 };
 
 #endif
@@ -288,7 +258,7 @@ protected:
 //		- Use Gpio::setAsAltFunc() to configure target pins for UART function.
 //		- Supply clock to the peripheral using enableClock().
 //		- Call initialize() to configure the receive buffer and baud rate, and enable the device.
-//		- Enable UART interrupts using __enableInterrupt().
+//		- Enable UART interrupts using enableInterrupt().
 
 // Transmit guide:
 //		- Call lock() to prevent concurrent access from other threads.

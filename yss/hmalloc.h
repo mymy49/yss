@@ -12,38 +12,50 @@
 
 /**
  * @file hmalloc.h
- * @brief Heap memory allocation helpers for the YSS heap manager.
+ * @brief Heap memory allocation helpers and synchronization primitives for the YSS heap manager.
+ * @author Yoon-Ki Hong
  */
 
 /**
- * @brief Allocate memory from the heap.
- *
- * @param size Number of bytes to allocate.
- * @return void* Pointer to the allocated memory, or nullptr if allocation fails.
+ * @brief Allocate a block of memory from the system heap.
+ * @param[in] size Number of bytes to allocate.
+ * @return Pointer to the allocated memory block, or `nullptr` if allocation fails.
+ * @pre Callers must hold the heap lock via `lockHmalloc()` before calling `hmalloc()` when
+ *      concurrent heap access is possible.
+ * @note Does not acquire the heap lock internally so multiple heap calls can be batched in
+ *       a single critical section.
+ * @author Yoon-Ki Hong
  */
 void* hmalloc(uint32_t size);
 
 /**
- * @brief Free a previously allocated heap block.
- *
- * @param addr Pointer to the memory block to free.
+ * @brief Free a block of memory previously allocated by `hmalloc()`.
+ * @param[in] addr Non-null pointer to the memory block to release.
+ * @pre Callers must hold the heap lock via `lockHmalloc()` before calling `hfree()` when
+ *      concurrent heap access is possible, and @p addr must be non-null.
+ * @note Does not acquire the heap lock internally.
+ * @author Yoon-Ki Hong
  */
 void hfree(void* addr);
 
 /**
- * @brief Lock the heap allocator to protect against concurrent access.
+ * @brief Acquire the heap allocator ticket lock to serialize concurrent heap access.
+ * @warning Do not call from an ISR because waiting invokes `thread::yield()`.
+ * @author Yoon-Ki Hong
  */
 void lockHmalloc(void);
 
 /**
- * @brief Unlock the heap allocator after protected access.
+ * @brief Release the heap allocator ticket lock previously acquired via `lockHmalloc()`.
+ * @pre The calling thread must currently hold the heap lock.
+ * @author Yoon-Ki Hong
  */
 void unlockHmalloc(void);
 
 /**
- * @brief Get the remaining heap capacity.
- *
- * @return uint32_t Remaining number of bytes available in the heap.
+ * @brief Return the estimated remaining free heap capacity in bytes.
+ * @return Remaining available heap bytes tracked against `__HEAP_SIZE__`.
+ * @author Yoon-Ki Hong
  */
 uint32_t getHeapRemainingCapacity(void);
 

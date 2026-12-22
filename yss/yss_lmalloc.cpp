@@ -5,14 +5,7 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
-/**
- * @file yss_lmalloc.cpp
- * @brief Local heap memory allocator (lmalloc/lfree) implementation.
- *
- * @details
- * Manages allocation and deallocation of memory from the external SDRAM-based local heap.
- * Employs a thread-safe ticket lock mechanism to serialize allocations from multiple threads.
- */
+// Local heap memory allocator (lmalloc/lfree) backed by external SDRAM.
 
 #include <yss/scheduler.h>
 #include <config.h>
@@ -21,7 +14,7 @@
 
 #if YSS_L_HEAP_USE == true
 
-// Internal calculation formulas for lmalloc (Do not modify)
+// Internal address layout formulas for the SDRAM L-heap metadata and data region (do not modify).
 #define	YSS_L_HEAP_TOTAL_CLUSTER_SIZE		(YSS_L_HEAP_SIZE / YSS_L_HEAP_CLUSTER_SIZE / 32)
 #define YSS_L_HEAP_CLUSTER_BASE_ADDR		(YSS_SDRAM_ADDR)
 #define YSS_L_HEAP_TABLE_BASE_ADDR			(YSS_L_HEAP_CLUSTER_BASE_ADDR + YSS_L_HEAP_TOTAL_CLUSTER_SIZE * sizeof(int32_t))
@@ -39,8 +32,9 @@
 #error "Please configure YSS_L_HEAP_SIZE divided by YSS_L_HEAP_CLUSTER_SIZE to be at least 32."
 #endif
 
-static uint32_t gWaitNum, gCurrentNum;
+static uint32_t gWaitNum, gCurrentNum; // FIFO ticket lock counters serializing L-heap access.
 
+// Cluster-bitmap heap descriptor pointing to the SDRAM bitmap, metadata table, and payload region.
 static Malloc::MallocSet gMallocSet = 
 {
 	(void*)YSS_L_HEAP_BASE_ADDR, 
@@ -51,6 +45,12 @@ static Malloc::MallocSet gMallocSet =
 	YSS_SDRAM_ADDR + YSS_L_HEAP_SIZE
 };
 
+/**
+ * @details Acquires the internal FIFO ticket lock (protecting the calling thread from removal
+ *          and yielding while contending), delegates the allocation to `Malloc::malloc()` on
+ *          `gMallocSet`, and releases the ticket lock before returning the allocated address.
+ * @see lfree(), Malloc::malloc(), yss/lmalloc.h
+ */
 void* lmalloc(uint32_t size)
 {
 	void *addr;
@@ -63,16 +63,16 @@ void* lmalloc(uint32_t size)
 	gWaitNum++;
 	__enable_irq();
 
-	// Wait until it is our turn to allocate.
+	// Wait until all earlier ticket holders have finished.
 	while(myNum != gCurrentNum)
 	{
 		thread::yield();
 	}
 
-	// Perform the allocation from the local heap.
+	// Perform the allocation from the SDRAM L-heap pool.
 	addr = Malloc::malloc(gMallocSet, size);
 
-	// Release the ticket lock and restore interrupt/thread protection state.
+	// Release the ticket lock and restore thread removal protection state.
 	__disable_irq();
 	gCurrentNum++;
 	__enable_irq();
@@ -81,6 +81,11 @@ void* lmalloc(uint32_t size)
 	return addr;
 }
 
+/**
+ * @details Acquires the internal FIFO ticket lock, delegates deallocation to `Malloc::free()`
+ *          on `gMallocSet`, and releases the ticket lock and thread protection.
+ * @see lmalloc(), Malloc::free(), yss/lmalloc.h
+ */
 void lfree(void *addr)
 {
 	uint32_t myNum;
@@ -92,16 +97,16 @@ void lfree(void *addr)
 	gWaitNum++;
 	__enable_irq();
 
-	// Wait until it is our turn to free memory.
+	// Wait until all earlier ticket holders have finished.
 	while(myNum != gCurrentNum)
 	{
 		thread::yield();
 	}
 
-	// Free the block from the local heap allocator.
+	// Free the block from the SDRAM L-heap pool.
 	Malloc::free(gMallocSet, addr);
 
-	// Release the ticket lock and restore scheduling state.
+	// Release the ticket lock and restore thread removal protection state.
 	__disable_irq();
 	gCurrentNum++;
 	__enable_irq();

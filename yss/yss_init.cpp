@@ -5,10 +5,7 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
-/**
- * @file yss_init.cpp
- * @brief Core system initialization logic for Yss OS.
- */
+// Core system initialization logic for YSS OS.
 
 #include <yss.h>
 #include <config.h>
@@ -20,6 +17,7 @@
 #include <string.h>
 #include <yss/debug.h>
 
+// Address layout constants for clearing the SDRAM L-heap cluster bitmap and metadata table.
 #define YSS_L_HEAP_TOTAL_CLUSTER_SIZE		(YSS_L_HEAP_SIZE / YSS_L_HEAP_CLUSTER_SIZE / 32)
 #define YSS_L_HEAP_CLUSTER_BASE_ADDR		(YSS_SDRAM_ADDR)
 #define YSS_L_HEAP_TABLE_BASE_ADDR			(YSS_L_HEAP_CLUSTER_BASE_ADDR + YSS_L_HEAP_TOTAL_CLUSTER_SIZE * sizeof(int32_t))
@@ -37,61 +35,85 @@ void initializeMultiCore(void);
 
 void enable_simple_mmu_cache();
 
+/**
+ * @details Zero-initializes the SDRAM local heap (L-heap) cluster bitmap and allocation table
+ *          region between `YSS_SDRAM_ADDR` and `YSS_L_HEAP_BASE_ADDR` when `YSS_L_HEAP_USE` is true.
+ * @see lmalloc(), SystemInit()
+ */
 void initializeLheap(void)
 {
 #if YSS_L_HEAP_USE == true
 	uint32_t *sdram = (uint32_t *)YSS_SDRAM_ADDR;
 	
-	// Zero the entire local heap region in SDRAM to initialize heap metadata and memory.
+	// Zero the SDRAM local heap metadata area (bitmap + table) so allocator state starts clean.
 	memset(sdram, 0x00, YSS_L_HEAP_BASE_ADDR - YSS_SDRAM_ADDR);
 #endif
 }
 
+/**
+ * @details Zero-initializes the Core Coupled Memory (CCM) heap metadata region from
+ *          `CCMDATARAM_BASE` up to `YSS_C_HEAP_BASE_ADDR` when `YSS_C_HEAP_USE` is enabled.
+ * @see cmalloc(), SystemInit()
+ */
 void initializeCheap(void)
 {
 #if YSS_C_HEAP_USE == true && defined(CCMDATARAM_BASE)
 	uint32_t *ccm = (uint32_t *)CCMDATARAM_BASE;
 
-	// Zero the CCM RAM heap region so the heap allocator starts from a clean state.
+	// Clear the CCM RAM heap metadata words so the allocator starts from a clean state.
 	while ((uint32_t)ccm < YSS_C_HEAP_BASE_ADDR)
 		*ccm++ = 0;
 #endif
 }
 
+/**
+ * @details Brings up all core YSS OS runtime services in startup order:
+ *          1. Initializes the system microsecond/millisecond runtime timer and optional delay timer.
+ *          2. Initializes the global mutex subsystem and configures the preemptive scheduler tick
+ *             (PendSV at lowest priority + SysTick on Cortex-M, or Secure Physical Timer + SGI0 on Cortex-A35).
+ *          3. Initializes DMA channels and DMA-based memory copy helpers if supported.
+ *          4. Initializes DMA2D, GUI pointer event queue, and EXTI / GPIO port interrupts if enabled.
+ *          5. Starts secondary cores on multi-core targets and globally enables processor IRQs.
+ * @see yss.h, Mutex::initializeMutex(), SysTick_Handler(), PendSV_Handler()
+ */
 void initializeYss(void)
 {
 #if !defined(YSS_DRV_TIMER_UNSUPPORTED) || defined(YSS__RUNTIME_SUPPORT)
-	// Enable system time clock
+	// Start the free-running hardware runtime timer used by runtime::getUsec()/getMsec().
 	initializeSystemTime();
 #endif
 
 #if defined YSS_DELAY_TIMER
+	// Configure the dedicated one-shot hardware timer backing sleeping thread::delayUs().
 	initializeDelayTimer();
 #endif
 
 #if defined(ERROR_MCU_NOT_ABLE) == false
 #if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE)
-	// Initialize a global mutex here before any instance constructors can call mutex.lock().
-	// This avoids deadlock conditions during early startup on multi-threaded systems.
+	// Mark the global mutex subsystem as initialized before threads contend on driver locks.
 	Mutex mutex;
 	mutex.initializeMutex();
 
-	// Enable the system tick timer for scheduler time slices.
+	// Configure the architecture-specific scheduler tick and context-switch interrupts.
 #if defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC)
+	// Assign lowest priority (15) to PendSV so context switches never preempt peripheral ISRs.
     __setInterruptPriority(PendSV_IRQn, 15);
 	SysTick_Config(THREAD_GIVEN_CLOCK);
 #elif defined(YSS__CORE_CA35_H_GENERIC)
+	// Mask physical timers before programming the Cortex-A35 Secure Physical Timer period.
 	__disableInterrupt(NonSecPhysicalTimer_IRQn);
 	__disableInterrupt(SecPhysicalTimer_IRQn);
 
 	uint32_t clk = raw_read_cntfrq_el0();
  
+	// Program initial countdown value and enable the secure physical timer.
 	raw_write_cntps_tval_el1(clk / THREAD_GIVEN_CLOCK);
 	__ISB();
 	
 	raw_write_cntps_ctl_el1(1);
 	__ISB();
 
+	// Enable the timer interrupt and SGI0 (used for software-triggered context switches).
 	__setInterruptPriority(SecPhysicalTimer_IRQn, 0x10); 
 	__enableInterrupt(SecPhysicalTimer_IRQn);
 	
@@ -102,7 +124,7 @@ void initializeYss(void)
 
 #endif
 
-	// Enable DMA peripheral clock
+	// Initialize system DMA channels and optional DMA memory-copy helper.
 #if !defined(YSS_DRV_DMA_UNSUPPORTED)
 	initializeDma();
 
@@ -111,16 +133,19 @@ void initializeYss(void)
 #endif
 #endif
 
+	// Initialize 2D graphics accelerator if GUI and DMA2D are enabled.
 #if USE_GUI == true && !defined(YSS_DRV_DMA2D_UNSUPPORTED) && defined(DMA2D_ENABLE)
 	dma2d.enableClock(true);
 	dma2d.initialize();
 	dma2d.__enableInterrupt(true);
 #endif
 
+	// Initialize GUI touchscreen/pointer event queue when configured.
 #if defined(DMA2D) && USE_GUI && YSS_L_HEAP_USE && USE_EVENT && !defined(YSS_DRV_DMA2D_UNSUPPORTED)
 	event::init();
 #endif
 
+	// Enable external interrupt controller or per-port GPIO interrupts depending on MCU family.
 #if defined(EXTI)
 	exti.enableClock(true);
 	exti.__enableInterrupt(true);
@@ -159,9 +184,11 @@ void initializeYss(void)
 
 #endif
 #if YSS__CORE_COUNT > 1
+	// Bring up secondary processor cores on multi-core MCUs.
 	initializeMultiCore();
 #endif
 
+	// Globally unmask interrupts now that core OS subsystems are ready.
 	__enable_irq();
 }
 

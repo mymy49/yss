@@ -30,8 +30,45 @@
 
 #include <stdint.h>
 
+/**
+ * @file crc16.h
+ * @brief CRC-16/CCITT checksum calculation utilities.
+ * @author Yoon-Ki Hong
+ * @note Wraps the table-driven CRC-16/CCITT implementation (polynomial 0x1021) for
+ *       buffer and streaming byte-by-byte calculations in the YSS framework.
+ */
+
+/**
+ * @brief Computes the CRC-16/CCITT checksum over a memory buffer starting from initial CRC 0x0000.
+ * @param[in] buf Pointer to the input data buffer.
+ * @param[in] len Number of bytes to process.
+ * @return Computed 16-bit CRC-16/CCITT value.
+ * @pre @p buf must point to at least @p len readable bytes when @p len > 0.
+ * @author Yoon-Ki Hong
+ */
 uint16_t crc16_ccitt(const void *buf, int32_t  len);
+
+/**
+ * @brief Updates an existing CRC-16/CCITT checksum over a memory buffer.
+ * @param[in] buf Pointer to the input data buffer.
+ * @param[in] len Number of bytes to process.
+ * @param[in] crc Initial or running 16-bit CRC value.
+ * @return Updated 16-bit CRC-16/CCITT value.
+ * @pre @p buf must point to at least @p len readable bytes when @p len > 0.
+ * @note Useful for computing a checksum incrementally across multiple buffer segments or with
+ *       a non-zero seed (such as 0xFFFF).
+ * @author Yoon-Ki Hong
+ */
 uint16_t crc16_ccitt(const void *buf, int32_t  len, uint16_t crc);
+
+/**
+ * @brief Updates an existing CRC-16/CCITT checksum with a single byte.
+ * @param[in] data Single input byte to fold into the CRC.
+ * @param[in] crc Current 16-bit CRC value.
+ * @return Updated 16-bit CRC-16/CCITT value.
+ * @note Intended for streaming or ISR-driven byte-at-a-time CRC calculation.
+ * @author Yoon-Ki Hong
+ */
 uint16_t crc16_ccitt(int8_t data, uint16_t crc);
 
 #endif /* _CRC16_H_ */

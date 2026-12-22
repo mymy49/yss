@@ -1,16 +1,17 @@
 # yss OS (Yi Sun-Sin OS)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-ARM%20Cortex--M-orange.svg)]()
+[![API Docs](https://img.shields.io/badge/Docs-Doxygen-blue.svg)](https://mymy49.github.io/yss/)
+[![Platform](https://img.shields.io/badge/Platform-ARM%20Cortex--M%20%7C%20Cortex--A35-orange.svg)]()
 [![Language](https://img.shields.io/badge/Language-C%2B%2B11-brightgreen.svg)]()
 
-**yss OS** (*Yi Sun-Sin OS*) is a lightweight, high-performance C++ Real-Time Operating System (RTOS) engineered specifically for **ARM Cortex-M** microcontrollers. Developed by an active embedded firmware and hardware engineer, yss OS combines modern C++ object-oriented design with low-overhead kernel scheduling to deliver a robust platform for real-world production systems.
+**yss OS** (*Yi Sun-Sin OS*) is a lightweight, modular, object-oriented C++ Real-Time Operating System (RTOS) core engineered for **ARM Cortex-M** and **ARM Cortex-A (ARMv8-A)** microcontrollers and application processors. Designed for real-world production firmware, it pairs a low-overhead preemptive/cooperative kernel with hardware-independent peripheral driver interfaces, HAL abstractions, USB device classes, and timing utilities.
 
 ---
 
-## 📖 What is yss OS? (The Story & Philosophy)
+## What is yss OS? (The Story & Philosophy)
 
-The name **yss** stands for the lowercase initials of **General Yi Sun-Sin** (이순신 장군님), one of history's most celebrated naval commanders. 
+The name **yss** stands for the lowercase initials of **General Yi Sun-Sin**, one of history's most celebrated naval commanders.
 
 > *"While watching a historical documentary about General Yi Sun-Sin, I was inspired by how he overcame overwhelming odds and harsh circumstances to achieve brilliant victories. Much like Linux took its name from a person, I decided to name this OS after General Yi Sun-Sin, driven by the vision to build a competitive, world-class RTOS despite realistic development challenges."*
 
@@ -18,149 +19,223 @@ Initially shared simply as "yss OS", the project earned its full name **Yi Sun-S
 
 ---
 
-## ✨ Key Features at a Glance
+## Key Features & Module Overview
 
-### 🧵 Hybrid Multitasking Kernel
-- Preemptive/Cooperative **Threads** (`thread::add`, `thread::yield`, `thread::delay`, `thread::delayUs`) powered by `SysTick` & `PendSV`.
-- Ultra-lightweight one-shot **Triggers** (`trigger::add`, `trigger::run`) — a unique yss OS concept for ISR-deferred processing that rebuilds the execution context on every call, allowing the function to always restart from the beginning.
-- **Signal/WaitForSignal** mechanism for efficient thread synchronization with automatic CPU sleep (`__WFI`) when no threads are runnable.
-- **Multi-core scheduling** support (`YSS__MULTI_CORE`) with hardware semaphore-based cross-core scheduling locks.
+### Hybrid Multitasking Kernel (`scheduler/`, `yss/`)
+- **Threads** (`thread::add`, `thread::yield`, `thread::delay`, `thread::delayUs`, `thread::signal`, `thread::waitForSignal`): Preemptive round-robin scheduling powered by `SysTick` & `PendSV` (Cortex-M) or the ARM Generic Timer (Cortex-A35).
+- **One-Shot Triggers** (`trigger::add`, `trigger::run`): Lightweight ISR-deferred execution contexts that rebuild their initial stack frame on every invocation, allowing handlers to restart cleanly from the beginning.
+- **Multi-Core Support** (`YSS__MULTI_CORE`, `YSS__CORE_COUNT`): Cross-core scheduling and allocation lock hooks for dual-core MCUs.
+- **Stack Diagnostics** (`FILL_THREAD_STACK`): Optional stack-fill watermark pattern for stack high-water mark analysis.
 
-#### 🔁 Design Philosophy: Preemptive Time-Slicing & `yield()` Optimization
-The yss OS scheduler is fundamentally a **Preemptive Round-Robin** RTOS. It uses a hardware timer (`SysTick` on Cortex-M, or Physical Timer on Cortex-A) to enforce strict time-slicing (configured via `THREAD_GIVEN_CLOCK`). This guarantees that the CPU is forcibly reclaimed at regular intervals, preventing any single thread from monopolizing the system (no starvation), even if a thread runs heavy computations.
+#### Design Philosophy: Preemptive Time-Slicing & `yield()` Optimization
+The yss OS scheduler is fundamentally a **Preemptive Round-Robin** RTOS. A hardware timer enforces strict time-slicing (configured via `THREAD_GIVEN_CLOCK`) so no single thread can monopolize the CPU even during heavy computation.
 
-Despite this preemptive safety net, the scheduler logic is intentionally simple: round-robin selection is O(1) and the context switch path is highly optimized (roughly tens to ~150 cycles on Cortex-M4/M7). There are no complex priority queues and no heavy per-thread accounting.
-
-Because all threads share equal priority, the intended usage pattern for optimal real-time latency is cooperative: **when a thread has nothing to do, it should call `thread::yield()` immediately** and hand the CPU to a thread that has work. Threads woken by `signal()` or `trigger` bypass the round-robin order and are dispatched immediately.
+Despite this preemptive safety net, scheduler selection is intentionally O(1) with a minimal context-switch path (roughly tens to ~150 cycles on Cortex-M4/M7), avoiding complex priority queues and heavy per-thread accounting. Because threads share equal priority, the recommended pattern for optimal latency is cooperative: **call `thread::yield()` immediately whenever a thread has no work to perform**. Threads awakened by `signal()` or `trigger::run()` bypass normal round-robin ordering for rapid dispatch.
 
 ```cpp
 while (1)
 {
     if (canfd0.isNewRxMessage())
-        handleMessage();      // real work: keeps the CPU
-    thread::yield();          // nothing to do: pass it on right away
+        handleMessage();      // Real work: keeps the CPU
+    thread::yield();          // Nothing to do: pass CPU on immediately
 }
 ```
 
-| Aspect | Polling + `yield()` | Event-driven (`signal` / `trigger` / `delay`) |
+| Aspect | Polling + `yield()` | Event-Driven (`signal` / `trigger` / `delay`) |
 |---|---|---|
-| Implementation | Simple | Needs wake-up logic |
-| Reaction time (few threads) | Very fast | Comparable |
-| Power | Core never enters `WFI` while any thread is runnable | Core sleeps when all threads wait |
-| CPU load visibility | Always looks 100% busy | Idle time is measurable |
+| Implementation | Simple | Requires wake-up signaling |
+| Reaction Time (few threads) | Very fast | Comparable |
+| Power Consumption | Core stays active while any thread is runnable | Core can sleep when all threads wait |
+| CPU Load Visibility | Always appears 100% busy | Idle time is measurable |
 
-Things to keep in mind:
-- **Worst-case latency is set by the longest section that does not yield** (or by the
-  SysTick time slice), not by the number of polling threads.
-- **Power:** a single polling thread keeps the core awake, which cancels the benefit of
-  the timer-based `delay()`. For battery-powered products, wait with `thread::delay()`
-  (even `delay(1)`) or `signal()`/`trigger` instead of spinning on `yield()`.
-- **Short delays:** `delayUs()` of about 500 us or less is still a busy wait, and targets
-  without `YSS_DELAY_TIMER` always busy-wait.
-- A hybrid works well: poll in latency-critical threads (touch, CAN) and use
-  `delay()` or events everywhere else.
+Key guidelines:
+- Worst-case latency is bounded by the longest non-yielding critical section (or the time slice), not by the number of polling threads.
+- For battery-powered designs, prefer `thread::delay()`, `waitForSignal()`, or `trigger` instead of tight polling loops.
+- Very short microsecond delays (`delayUs()` <= ~500 us, or targets without `YSS_DELAY_TIMER`) execute as busy-waits.
 
+### Thread Safety & Synchronization (`yss/Mutex.h`, `scheduler/yss_Mutex.cpp`)
+- **Ticket-Lock `Mutex`** with fair FIFO ordering — every peripheral driver inherits `Mutex` automatically via `Drv`.
+- **Mutex Watchdog** (`THREAD_WATCHDOG_ENABLE`): Detects lock timeouts/deadlocks and invokes `mutexWatchdogHandler()`.
+- **IRQ-Coupled Locking** (`setIrq()`): Masks an associated hardware IRQ line automatically while the mutex is held.
+- **Thread Protection** (`thread::protect()` / `thread::unprotect()`): Guards critical sections against external `thread::remove()` calls.
 
-### 🔒 Thread Safety & Synchronization
-- **Ticket-Lock Mutex** with fair FIFO ordering — all peripheral drivers inherit `Mutex` automatically via the `Drv` base class.
-- **Mutex Watchdog** (`THREAD_WATCHDOG_ENABLE`) that detects deadlocks and invokes a user-defined handler.
-- **Thread protect/unprotect** API to guard against unsafe `thread::remove()` during critical sections.
-- IRQ-associated Mutex: `setIrq()` automatically disables the linked hardware interrupt while the lock is held.
+### Multi-Tiered Memory Allocators (`yss/`)
+- `malloc` / `yss_Malloc.cpp`: General-purpose SRAM heap allocator.
+- `cmalloc` (`yss_cmalloc.cpp`): Fast Core Coupled Memory (CCM) allocator.
+- `hmalloc` (`yss_hmalloc.cpp`): High-speed internal SRAM allocator used by kernel thread/trigger stacks (with multi-core lock hooks).
+- `lmalloc` (`yss_lmalloc.cpp`): Large external memory pool allocator (SDRAM / HyperRAM) suited for framebuffers and bulk buffers.
 
-### 💾 Multi-Tiered Memory Allocators
-- `malloc()` for internal SRAM (default heap).
-- `cmalloc()` for fast **CCM** (Core Coupled Memory) DATA RAM.
-- `hmalloc()` for high-speed SRAM — used internally for scheduler stacks.
-- `lmalloc()` for multi-megabyte external **SDRAM / HyperRAM** pools (FrameBuffers & graphics).
-- Stack watermark pattern (`FILL_THREAD_STACK`) for high-water analysis.
+### Object-Oriented Peripheral Driver Base Interfaces (`drv/`)
+Hardware-independent C++ base classes and MCU/register selectors inheriting from `Drv` (and therefore `Mutex`), including ARMv8-A data cache maintenance helpers (`Drv::cleanDCache`, `Drv::invalidateDCache`, `Drv::cleanInvalidateDCache`):
 
-### 🔌 Object-Oriented HAL & Peripheral Drivers
-Unified C++ driver classes for 36+ peripheral types:
-
-| Category | Peripherals |
+| Category | Driver Interfaces (`drv/`) |
 |---|---|
-| Communication | UART, USART, SPI, QSPI, I2C, I2S, PDM |
-| Bus | CAN, CAN-FD, USB Device |
-| Storage | SDMMC, SDRAM, HBI (HyperBus) |
-| Analog | ADC, DAC |
-| Motion | PWM, Timer, Capture, Quadrature Encoder |
-| System | GPIO, EXTI, DMA, DMA2D, NVIC, CRC, Flash, Watchdog, RTC |
-| Wireless | BLE 4.0 Radio |
+| Core & System | `Drv`, `mcu.h`, `peripheral.h`, `Clock`, `Nvic`, `Gpio`, `Exti`, `Flash`, `Crc`, `Crc32`, `Watchdog`, `Rtc` |
+| Serial & Bus | `Uart`, `Usart`, `Spi`, `Quadspi`, `I2c`, `Can`, `CanFd`, `Usbd` |
+| Audio | `I2s`, `Sai`, `Pdm` |
+| Storage & Memory | `Sdmmc`, `Sdram`, `Hbi` (HyperBus), `Pbus` |
+| Timing & Motion | `Timer`, `Pwm` (`PwmCh1`–`PwmCh4`), `Capture` (`CaptureCh1`–`CaptureCh4`), `Qencoder` |
+| Analog & Graphics | `Adc`, `Dac`, `Dma2d`, `Ltdc` |
 
-### 📁 Integrated Subsystems
-- **FAT32 File System** abstraction layer (Read-only).
-- **TurtleShip** C++ embedded GUI framework with `FrameBuffer`, `Brush`, `Font`, `Button`, `Label`, `Container`, `DisplayPageManager`, and full RGB565/BGR565/RGB888 color support.
-- **BLE 4.0** support via `Ble4p0` / `BleRadio` HAL abstraction.
+### Hardware Abstraction Layer (`hal/`)
+Abstract interfaces decoupling middleware and application code from specific board/peripheral implementations:
+- **Storage & Memory**: `MassStorage`, `Memory`, `NandFlashMemory`, `QuadspiNandFlashMemory`
+- **Networking**: `Ethernet`
+- **Input & Actuation**: `PointerDevice`, `ResistiveTouch`, `Pwm`
 
----
+### USB Device Protocol Classes (`usb_class/`)
+- `UsbClass`: Abstract USB Device protocol base class integrated with `Usbd`.
+- `Cdc` & `DualCdc`: Single and dual USB Communication Device Class (virtual COM port) implementations.
+- `Audio10`: USB Audio Class 1.0 interface.
 
-## 🏗️ Architecture
-
-```
-┌────────────────────────────────────────────────┐
-│            Application / BSP Layer              │
-│     thread::, trigger::, mutex::, event::       │
-├─────────────────────┬──────────────────────────┤
-│   System Services   │       Middleware           │
-│ scheduler, malloc   │  FAT32, TurtleShip GUI    │
-├─────────────────────┴──────────────────────────┤
-│               HAL Layer                         │
-│   hal::Ble, hal::MassStorage, hal::Memory       │
-├────────────────────────────────────────────────┤
-│            Driver Layer (drv)                   │
-│  Uart, Spi, I2c, Gpio, Timer, Adc, Can ...     │
-│       (Drv base class → Mutex inherited)        │
-├────────────────────────────────────────────────┤
-│          MCU Target Implementation              │
-│  nordic/  nuvoton/  analog_devices/  st/  ...  │
-└────────────────────────────────────────────────┘
-```
-
-All peripheral drivers inherit from `Drv`, which inherits from `Mutex`. This means **every driver is automatically thread-safe** with `lock()` / `unlock()` — no manual synchronization wrappers needed.
+### Utilities, FileSystem Interface & Optimized Extensions (`util/`, `yss/`, `std_ext/`, `open_source/`)
+- **Timing & Scheduling Utilities** (`util/`): High-resolution `runtime` (`getUsec`, `getMsec`, `getSec`), `ElapsedTime`, `Timeout`, `Period`, `Fifo`, `FunctionQueue`, `TaskManager`, `TouchEventDispatcher`, `tactileSwitch`.
+- **Core Geometry & FileSystem Base** (`yss/`): `Position`, `Size`, `Area`, `FileSystem` abstract base class, `error_t` (100+ strongly typed error codes), `debug_printf`.
+- **ARM Assembly Memory Routines** (`std_ext/`): Hand-optimized Cortex-M/A assembly implementations of `memcpy`, `memset`, `memsethw`, `memsetw`, plus `atox`.
+- **Open-Source Checksums** (`open_source/`): CRC-16 utility (`crc16`).
 
 ---
 
-## 🚀 Quick Start Example
+## Architecture & Repository Layout
 
+`yss` is structured as a **pure, MCU-agnostic RTOS core library**. Target-specific peripheral implementations, startup files, linker scripts, filesystems (e.g., FAT32), and GUI frameworks are decoupled into separate modular repositories (such as `yss-nuvoton`) that include `yss` as a Git submodule.
+
+```text
++---------------------------------------------------------------+
+|                  Application / Board Support                  |
+|         initializeYss(), initializeBoard(), threads           |
++-----------------------------+---------------------------------+
+|   Kernel & Core Services    |    Utilities & USB Classes      |
+|  yss/, scheduler/, std_ext/ |    util/, usb_class/, open_src  |
++-----------------------------+---------------------------------+
+|                Hardware Abstraction Layer (hal/)              |
+|    MassStorage, Memory, NandFlash, Ethernet, PointerDevice    |
++---------------------------------------------------------------+
+|               Generic Peripheral Drivers (drv/)               |
+|     Drv (Mutex + Clock/IRQ/Reset/Cache) -> Uart, Spi, ...     |
++---------------------------------------------------------------+
+|        External MCU Port Submodules (e.g., yss-nuvoton)       |
+|      Vendor Peripheral Drivers, Core Startup, Linker Scripts  |
++---------------------------------------------------------------+
+```
+
+| Directory / File | Description |
+|---|---|
+| `yss.h` | Top-level umbrella header for yss OS kernel and driver APIs |
+| `yss/` | Core OS headers & initialization (`Mutex`, `Thread`, `Trigger`, `FileSystem`, allocators, `error.h`) |
+| `scheduler/` | Multitasking scheduler, `Thread`, `Trigger`, and `Mutex` implementations |
+| `drv/` | Generic peripheral driver base classes (`Drv`, `Uart`, `Spi`, `I2c`, `Can`, `Sdmmc`, etc.) |
+| `hal/` | Abstract HAL classes (`MassStorage`, `Memory`, `Ethernet`, `PointerDevice`, `ResistiveTouch`, etc.) |
+| `usb_class/` | USB Device class implementations (`UsbClass`, `Cdc`, `DualCdc`, `Audio10`) |
+| `util/` | Runtime timers, `ElapsedTime`, `Timeout`, `Period`, `Fifo`, `FunctionQueue`, `TaskManager`, input helpers |
+| `std_ext/` | Standard C extensions and ARM assembly `memcpy` / `memset` routines |
+| `open_source/` | Third-party open-source helpers (`crc16`) |
+| `instance/` | Core system driver instances (`instance_nvic.cpp`) |
+
+---
+
+## Development Environment & Supported Targets
+
+### Supported Architectures & MCU Families
+- **ARM Cortex-M0 / M23**: STM32F0, W7500, Nuvoton M25x (e.g., NuMaker-M251KG)
+- **ARM Cortex-M3 / M4 / M7 / M33**: STM32F1 / F4 / F7 / G4 / L1, GD32F1 / F4, Nuvoton M43x / M46x / M480, Nordic nRF52840, Analog Devices MAX32665 / MAX32672, Silicon Labs EFM32PG22 / EFR32BG22, NXP i.MX RT1011
+- **ARM Cortex-A35 (ARMv8-A)**: Nuvoton MA35H0 (dual-core, GIC, D-Cache maintenance)
+
+### Toolchain & IDE
+- **Compiler Toolchain**: ARM GNU Toolchain (`arm-none-eabi-g++` for Cortex-M, `aarch64-none-elf-g++` for Cortex-A35) with C++11 or later.
+- **Primary IDE**: [Rowley CrossWorks for ARM](https://www.rowley.co.uk/arm/index.htm) on Ubuntu Linux.
+- **Dependencies**: Vendor CMSIS / device register headers and an MCU port package (such as [yss-nuvoton](https://github.com/mymy49/yss-nuvoton)).
+
+### Verified Hardware & Example Platforms
+| Board / System | MCU | Verified Features |
+|---|---|---|
+| **NuMaker-M251KG** | Nuvoton M251 (Cortex-M23) | Runtime timers, UART, SPI, TFT-LCD, MutexWatchdog |
+| **GM100** | Nuvoton M4xx (Cortex-M4) | QSPI LCD, I2C Touch, FRAM, CAN-FD, HyperRAM, SDMMC |
+| **MA35H0** | Nuvoton MA35H0 (Cortex-A35) | AArch64 scheduler, GIC, D-Cache maintenance, QSPI, UART |
+| **nRF52840-DK** | Nordic nRF52840 (Cortex-M4) | GPIO, UART, high-rate Timers |
+
+---
+
+## Installation & Build
+
+### Cloning
+Clone `yss` directly or via a parent MCU port / example repository using `--recursive`:
+
+```bash
+# Standalone core repository
+git clone --recursive https://github.com/mymy49/yss.git
+
+# Example: Cloning with Nuvoton NuMaker-M251KG example project
+git clone --recursive https://github.com/mymy49/NuMaker-M251KG_example.git
+```
+
+### Integrating into a Firmware Project
+1. Add the `yss/` root directory to your compiler include paths (`-I<path-to-yss>`).
+2. Define your target MCU macro in compiler flags (e.g., `-D__M25x_FAMILY -D__M251KG6AE__` or `-DSTM32F407xx`) so `drv/mcu.h` and `drv/peripheral.h` select the matching core and device headers.
+3. Provide a project `config.h` (configuring `THREAD_GIVEN_CLOCK`, `MAX_THREAD`, `YSS_RUNTIME_TIMER`, etc.) alongside your target MCU port sources (`yss-nuvoton`, startup assembly, and linker script).
+4. Build and flash using your IDE (Rowley CrossWorks for ARM) or your target CMake / Makefile + debugger (SWD / Nu-Link / J-Link / OpenOCD).
+
+---
+
+## Quick Start Example
+
+### 1. Minimal Runtime Tracking Example (NuMaker-M251KG)
+```cpp
+#include <yss.h>
+#include <bsp.h>
+#include <yss/debug.h>
+#include <util/runtime.h>
+
+int main(void)
+{
+    // 1. Initialize the yss OS kernel and system timers
+    initializeYss();
+
+    // 2. Initialize board-specific peripherals
+    initializeBoard();
+
+    // 3. Query monotonic millisecond uptime continuously
+    while (1)
+    {
+        debug_printf("%d\r", (uint32_t)runtime::getMsec());
+    }
+}
+```
+
+### 2. Multitasking with Threads & One-Shot Triggers
 ```cpp
 #include <yss.h>
 #include <bsp.h>
 
-// Each function runs as an independent RTOS thread
-void thread_led1(void)
+static triggerId_t gTriggerBlink;
+
+void thread_heartbeat(void)
 {
     while (1)
     {
         gpioA.setOutput(0, true);
-        thread::delay(500);         // yields CPU to other threads
+        thread::delay(500);          // Sleep and yield CPU for 500 ms
         gpioA.setOutput(0, false);
         thread::delay(500);
     }
 }
 
-// Trigger: one-shot deferred handler (e.g., from ISR context)
-triggerId_t gTriggerTxLed;
-
-void trigger_txLed(void)
+void trigger_activityPulse(void)
 {
-    led::setLed1(true);
+    gpioA.setOutput(1, true);
     thread::delay(20);
-    led::setLed1(false);
+    gpioA.setOutput(1, false);
 }
 
 int main(void)
 {
-    // 1. Initialize yss RTOS kernel
     initializeYss();
-
-    // 2. Initialize board peripherals
     initializeBoard();
 
-    // 3. Register threads and triggers
-    thread::add(thread_led1, 512);
-    gTriggerTxLed = trigger::add(trigger_txLed, 512);
+    // Register a persistent worker thread and an ISR-triggerable one-shot handler
+    thread::add(thread_heartbeat, 512);
+    gTriggerBlink = trigger::add(trigger_activityPulse, 512);
 
-    // 4. Idle loop
     while (1)
     {
         thread::yield();
@@ -170,92 +245,15 @@ int main(void)
 
 ---
 
-## 🖥️ Verified Hardware & Example Projects
+## Documentation & References
 
-The following real-world projects have been built and verified using yss OS:
-
-| Board / Product | MCU | Verified Features |
-|---|---|---|
-| **nRF52840-DK** | Nordic nRF52840 | LED, UART, Timer (1kHz~100kHz), BLE 4.0 Advertising |
-| **NuMaker-M251KG** | Nuvoton M251 | SPI TFT-LCD (ST7789V), GUI, Font rendering, MutexWatchdog |
-| **GM100** | Nuvoton M4xx | QSPI LCD, I2C Touch (GT911), FRAM, CAN-FD, HyperRAM, SD Card |
+- **Doxygen API Reference (GitHub Pages)**: [https://mymy49.github.io/yss/](https://mymy49.github.io/yss/)
+- **Project Wiki & Guides**: [https://github.com/mymy49/yss/wiki](https://github.com/mymy49/yss/wiki)
+- **Nuvoton MCU Port**: [https://github.com/mymy49/yss-nuvoton](https://github.com/mymy49/yss-nuvoton)
 
 ---
 
-## 🆚 yss OS vs. Arduino (C++)
+## License & Author
 
-| Feature | yss OS | Arduino |
-|---|---|---|
-| Execution Model | Preemptive RTOS (PendSV context switch) | Single loop (`setup()` + `loop()`) |
-| Multitasking | Built-in (`thread::add`) | Not available by default |
-| Thread Safety | Ticket-Lock Mutex, auto-lock per driver | None (single-thread assumed) |
-| Timing Precision | µs-accurate real-time (SysTick) | `millis()` — vulnerable to ISR delays |
-| C++ Usage | Inheritance, virtual functions, namespaces, strong-typed error codes | Global objects, minimal OOP |
-| Error Handling | `error_t` enum (130+ codes) | Mostly silent failures |
-| ISR Handling | `trigger::` one-shot deferred context | `attachInterrupt()` simple callback |
-| GUI | TurtleShip framework (OS-level integration) | Third-party (Adafruit GFX, LVGL) |
-| Multi-core | Built-in (`YSS__MULTI_CORE`) | Board-specific, experimental |
-
-> **Positioning**: yss OS is not a replacement for Arduino — it is the next step. Arduino is ideal for rapid prototyping; yss OS is designed for production firmware where real-time guarantees, thread safety, and hardware control matter.
-
----
-
-## 🛠️ Development Environment & IDE
-
-yss OS is primarily developed and tested using **Rowley Crossworks for ARM** on **Ubuntu Linux**.
-
-* **Recommended IDE**: [Rowley Crossworks for ARM](https://www.rowley.co.uk/arm/index.htm)
-* **Why Crossworks for ARM?**
-  1. Full C++ standard library support optimized for embedded microcontrollers.
-  2. Native cross-platform support for Linux (Ubuntu).
-  3. Professional-grade debugging, flashing, and toolchain features for production firmware.
-
----
-
-## 🗺️ Roadmap
-
-### Short-term
-- [ ] Remove debug artifact (`if(id == 3) __NOP();` in scheduler)
-- [ ] Fix typos in `error.h` (`ERROR_INTERRUP`, `NOT_HAVE_SPECIFICATON`)
-- [ ] Add stack overflow detection (MPU guard or canary pattern)
-- [ ] Unit test infrastructure for host-side simulation
-
-### Mid-term
-- [ ] Priority-based scheduling (alongside existing Round-Robin)
-- [ ] FAT32 write support
-- [ ] STM32H7 dual-core support
-- [ ] PlatformIO integration
-
-### Long-term
-- [ ] POSIX-compatible thread API wrapper
-- [ ] RISC-V porting exploration
-- [ ] Package manager support (vcpkg / conan)
-
----
-
-## 📚 Documentation & Wiki
-
-For comprehensive technical guides, architecture deep-dives, API references, and subsystem tutorials, visit the project wiki:
-
-🔗 **[yss RTOS GitHub Wiki](https://github.com/mymy49/yss/wiki)**
-
----
-
-## 📜 License
-
-This project is open-source and released under the [MIT License](LICENSE).
-
----
-
-## 🤖 README Update Notice
-
-This README was reviewed and updated on **2026-09-11** based on a comprehensive static analysis of the yss OS source code, scheduler implementation, driver architecture, and verified example projects.
-
-The analysis covered:
-- Core kernel internals (`yss_scheduler.cpp`, `yss_multi_core_scheduler.cpp`)
-- Mutex / synchronization primitives (`Mutex.h`, `Drv.h`)
-- All 36+ peripheral driver headers
-- 18 MCU-family configuration files
-- Real-world example projects: nRF52840-DK, NuMaker-M251KG, GM100
-
-> *Reviewed and updated by **Claude Sonnet 4.6 (Thinking)** (Anthropic) via **Antigravity** (Google DeepMind) — 2026-09-11*
+- **License**: Released under the [MIT License](LICENSE).
+- **Author**: Yoon-Ki Hong (`@author Yoon-Ki Hong`)

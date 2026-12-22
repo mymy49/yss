@@ -16,47 +16,47 @@
 	.section .text, "ax"
 
 /**
- * @fn memsetw
- * @brief High-performance word-wise memory fill routine optimized for ARM Cortex-M.
+ * @details ARM Cortex-M3/M4/M7 Thumb-2 implementation of memsetw().
+ *          Assumes the destination pointer is already 4-byte aligned and fills memory in
+ *          512-byte chunks via 32 unrolled STMIA instructions (16 bytes each), using a
+ *          PC-relative computed jump for sizes below 512 bytes, followed by 8-byte and 4-byte
+ *          tail stores.
  *
- * @details
- * Fills a memory block with a specified 32-bit value. The function assumes the destination
- * address is already 4-byte aligned. It writes memory in 512-byte blocks.
- *
- * Register Map:
- *   r0 : Destination pointer (advanced as memory is written)
- *   r1 : Value to fill (32-bit pattern)
- *   r2 : Size of memory to fill, in bytes (must be a multiple of 4)
- *   r3 : Temp register for size checking
- *   r4-r7 : Registers holding the 32-bit pattern for block storage
+ *          Register map:
+ *          - r0: Destination pointer (advanced as memory is written)
+ *          - r1: 32-bit fill word
+ *          - r2: Byte count to fill (must be a multiple of 4)
+ *          - r3: Scratch register for remaining-count checks
+ *          - r4-r7: Replicated 32-bit fill pattern for STMIA bursts
+ * @see std_ext/string.h
  */
 memsetw:
-	push {r3-r7}
+	push {r3-r7}             // Save working registers on the stack
 	
-	// Copy 32-bit pattern to registers r4-r7 for fast block storage
+	// Replicate the 32-bit fill word across r4-r7 for 16-byte STMIA bursts
 	mov r4, r1
 	mov r5, r1
 	mov r6, r1
 	mov r7, r1
 
 repeat:
-	// Process large block fills (512-byte chunks)
-	movs r1, #512
-	subs r3, r2, r1
-	bge greater              // Jump to fill 512 bytes if size >= 512
+	// Process large block fills in 512-byte chunks
+	movs r1, #512            // Block chunk size = 512 bytes
+	subs r3, r2, r1          // Compare remaining size with 512
+	bge greater              // Fill a full 512-byte chunk if size >= 512
 
-	// Branch table jumping trick for sizes < 512
-	ands r3, r2, #0xf        // Save remaining bytes modulo 16
-	bic r2, #0xf             // Align size to 16-byte boundary
-	subs r1, r1, r2          // Calculate instruction offset: offset = 512 - (size & ~15)
-	lsr r1, r1, #3           // Divide offset by 8 (each stmia instruction takes 4 bytes, 2 instructions per 32 bytes)
-	adds r1, r1, #2          // Adjust PC target offset
-	movs r2, r3              // Restore remaining bytes modulo 16 to r2
-	bic r2, #0x3             // Align remainder to 4 bytes
-	add pc, pc, r1           // Branch into the middle of the greater loop block fill
+	// Computed jump into the unrolled STMIA sequence for sizes < 512 bytes
+	ands r3, r2, #0xf        // Save remaining tail bytes modulo 16
+	bic r2, #0xf             // Round size down to a 16-byte multiple
+	subs r1, r1, r2          // Bytes to skip = 512 - (size & ~15)
+	lsr r1, r1, #3           // Convert skipped bytes to Thumb instruction offset (2 bytes per 16-byte STMIA)
+	adds r1, r1, #2          // Skip past 'subs r2, #512' at 'greater'
+	movs r2, r3              // Restore tail remainder (< 16 bytes) into r2
+	bic r2, #0x3             // Enforce 4-byte granularity on remainder
+	add pc, pc, r1           // Jump directly into the matching STMIA instruction
 
 greater:
-	subs r2, #512
+	subs r2, #512            // Deduct 512 bytes from remaining count
 	// Unrolled block store: 32 STMIA instructions write 512 bytes (16 bytes per instruction)
 	stmia   R0!,{R4-R7}
 	stmia   R0!,{R4-R7}
@@ -90,25 +90,25 @@ greater:
 	stmia   R0!,{R4-R7}
 	stmia   R0!,{R4-R7}
 	stmia   R0!,{R4-R7}
-	subs r3, r2, #16
-	bhi repeat               // Repeat block fill if remaining size > 16 bytes
-	movs r2, r2
-	beq finish               // Done if exactly 0 bytes remaining
+	subs r3, r2, #16         // Check if more than 16 bytes still remain
+	bhi repeat               // Repeat block fill if remaining > 16 bytes
+	movs r2, r2              // Test for zero remaining bytes
+	beq finish               // Exit if fill is complete
 
-	// Fill 8-byte chunk if possible
+	// Fill 8-byte tail chunk if remaining >= 8
 	subs r3, r2, #8
-	blt sub4
-	stmia   R0!,{R4-R5}
-	subs r2, #8
+	blt sub4                 // Skip to 4-byte tail if < 8 bytes remain
+	stmia   R0!,{R4-R5}      // Store 2 words (8 bytes)
+	subs r2, #8              // Deduct 8 bytes from remaining count
 
 sub4:
-	// Fill final 4-byte word if remaining count is 4
+	// Fill final 4-byte word if remaining == 4
 	movs r2, r2
-	beq finish
-	str r4, [r0], #4
+	beq finish               // Exit if 0 bytes remain
+	str r4, [r0], #4         // Store final word and advance destination by 4
 
 finish:
-	pop {r3-r7}
-	bx lr
+	pop {r3-r7}              // Restore saved working registers
+	bx lr                    // Return to caller
 
 #endif

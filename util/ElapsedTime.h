@@ -13,55 +13,61 @@
 
 /**
  * @file ElapsedTime.h
- * @brief Elapsed Time helper class header file.
+ * @brief Thread-safe elapsed time measurement utility class.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class ElapsedTime
- * @brief Utility class to measure elapsed time.
- *
- * @details
- * This class uses the system runtime clock (in microseconds) to calculate the time
- * difference between a reference start time (set during construction or reset) and the call time.
- * Access is guarded internally by a Mutex for thread-safety.
+ * @brief Measures elapsed wall-clock time relative to construction or the last `reset()`.
+ * @author Yoon-Ki Hong
+ * @note
+ * Captures the system microsecond counter (`runtime::getUsec()`) on construction and on each
+ * `reset()`. All query and reset operations are serialized via an internal `Mutex`.
  */
 class ElapsedTime
 {
 public:
 	/**
-	 * @brief Constructor for ElapsedTime. Automatically records the starting reference time.
+	 * @brief Construct an ElapsedTime instance and record the current microsecond timestamp.
+	 * @author Yoon-Ki Hong
 	 */
 	ElapsedTime(void);
 
 	/**
-	 * @brief Resets the starting reference time to the current system time.
+	 * @brief Reset the reference start timestamp to the current system time.
+	 * @note Thread-safe (protected by internal `mMutex`).
+	 * @author Yoon-Ki Hong
 	 */
 	void reset(void);
 
 	/**
-	 * @brief Gets the elapsed time in microseconds.
-	 *
-	 * @return uint32_t Elapsed time in microseconds.
+	 * @brief Return the elapsed time since construction or the last `reset()` in microseconds.
+	 * @return Elapsed duration in microseconds (truncated to 32 bits).
+	 * @note Thread-safe (protected by internal `mMutex`).
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t getUsec(void);
 
 	/**
-	 * @brief Gets the elapsed time in milliseconds.
-	 *
-	 * @return uint32_t Elapsed time in milliseconds.
+	 * @brief Return the elapsed time since construction or the last `reset()` in milliseconds.
+	 * @return Elapsed duration in milliseconds.
+	 * @note Thread-safe (protected by internal `mMutex`).
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t getMsec(void);
 
 	/**
-	 * @brief Gets the elapsed time in seconds.
-	 *
-	 * @return uint32_t Elapsed time in seconds.
+	 * @brief Return the elapsed time since construction or the last `reset()` in seconds.
+	 * @return Elapsed duration in seconds.
+	 * @note Thread-safe (protected by internal `mMutex`).
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t getSec(void);
 
 private:
-	Mutex mMutex;
-	uint64_t mStartTime;
+	Mutex mMutex;        ///< Mutex protecting concurrent access to `mStartTime`.
+	uint64_t mStartTime; ///< Reference start timestamp in microseconds.
 };
 
 #endif

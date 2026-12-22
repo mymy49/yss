@@ -8,6 +8,7 @@
 /**
  * @file Mutex.h
  * @brief Mutex synchronization primitive for thread-safe resource access.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_MUTEX__H_
@@ -18,77 +19,67 @@
 
 #define __YSS_MUTEX_DEBUG__		false
 
+/**
+ * @class Mutex
+ * @brief Fair FIFO ticket-lock mutex for synchronizing access across threads and optional peripheral IRQs.
+ * @author Yoon-Ki Hong
+ * @note
+ * Acquiring a Mutex issues a monotonically increasing ticket number (`mWaitNum`) and yields the
+ * calling thread until the service counter (`mCurrentNum`) reaches that ticket. If a peripheral
+ * interrupt number is bound via `setIrq()`, that IRQ is masked while the mutex is held to
+ * prevent ISR re-entrancy on shared hardware driver state.
+ *
+ * When `THREAD_WATCHDOG_ENABLE` is enabled, exceeding `THREAD_WATCHDOG_OVERFLOW_TIME` while
+ * waiting triggers `mutexWatchdogHandler()`.
+ * @warning Do NOT call `lock()` from an ISR, as waiting invokes `thread::yield()`.
+ */
 class Mutex
 {
 public:
 
 	/**
-	 * @brief Lock the mutex using a ticket-lock algorithm and block other threads.
-	 *
-	 * @details Implements a fair, FIFO ticket lock:
-	 *          1. Increments the thread's protection count so the scheduler does not
-	 *             remove it while waiting.
-	 *          2. Atomically reads-and-increments mWaitNum to obtain a unique ticket number.
-	 *          3. If an IRQ is associated with this mutex, disables it so the lock holder
-	 *             is not preempted by the hardware the mutex protects.
-	 *          4. Spin-yields until mCurrentNum equals the obtained ticket number, meaning
-	 *             all earlier lock holders have called unlock().
-	 *
-	 *          If THREAD_WATCHDOG_ENABLE is defined, a deadline is set at acquisition time
-	 *          and mutexWatchdogHandler() is called if the lock is not acquired within
-	 *          THREAD_WATCHDOG_OVERFLOW_TIME milliseconds.
-	 *
-	 * @return uint32_t Current lock key value (the ticket number obtained).
+	 * @brief Lock the mutex using a FIFO ticket-lock algorithm, blocking until ownership is acquired.
+	 * @return Ticket number (lock key) issued to the calling thread.
+	 * @note Protects the calling thread from removal (`thread::protect()`) until `unlock()` is called,
+	 *       and disables any IRQ bound via `setIrq()` once ownership is acquired.
+	 * @warning Must not be called from an ISR or recursively by the same thread (non-reentrant).
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t lock(void);
 	
 	/**
-	 * @brief Unlock the previously acquired mutex and wake waiting threads.
-	 *
-	 * @details Advances mCurrentNum by one so the next waiting ticket holder is unblocked.
-	 *          If an IRQ was disabled during lock(), it is re-enabled here.  If other
-	 *          threads are still waiting (mWaitNum != mCurrentNum) and the mutex subsystem
-	 *          has been initialized, thread::yield() is called to let the scheduler switch
-	 *          to one of them immediately.
-	 *
-	 *          Unlocking a mutex that is not currently held may lead to undefined behavior.
+	 * @brief Unlock the previously acquired mutex and hand ownership to the next waiting thread.
+	 * @pre The calling thread must currently hold this mutex.
+	 * @post Any IRQ disabled on `lock()` is re-enabled and `thread::unprotect()` is called.
+	 * @warning Calling `unlock()` without a matching prior `lock()` results in undefined behavior.
+	 * @author Yoon-Ki Hong
 	 */
 	void unlock(void);
 	
 	/**
-	 * @brief Associate an IRQ with this mutex so it is disabled while the mutex is held.
-	 *
-	 * @details When a hardware peripheral's ISR must be excluded while its driver holds
-	 *          the mutex, storing the IRQ number here causes lock() to disable the IRQ
-	 *          and unlock() to re-enable it, preventing ISR re-entrancy.
-	 *          If the mutex is unlocked, the IRQ is also released.
-	 *
-	 * @param irq IRQ number to disable during the locked period.
+	 * @brief Associate a peripheral IRQ with this mutex so it is masked while the mutex is held.
+	 * @param[in] irq Peripheral IRQ number to disable upon `lock()` and re-enable upon `unlock()`.
+	 * @author Yoon-Ki Hong
 	 */
 	void setIrq(IRQn_Type irq);
 
 	/**
-	 * @brief Construct a new Mutex object and initialize its ticket-lock counters.
-	 *
-	 * @details Sets mWaitNum and mCurrentNum to zero (no tickets issued, no tickets
-	 *          served) and mIrqNum to -1 (no associated IRQ).
-	 *          This constructor is intended for internal system use.
+	 * @brief Construct a new Mutex object initialized in the unlocked state with no bound IRQ.
+	 * @author Yoon-Ki Hong
 	 */
 	Mutex(void);
 
 	/**
-	 * @brief Initialize the mutex subsystem and enable watchdog functionality.
-	 *
-	 * @details Sets the global initialization flag to true so that unlock() will call
-	 *          thread::yield() when other threads are waiting for the lock.
-	 *          Must be called once during system startup before any mutex is used.
+	 * @brief Initialize the global mutex subsystem state.
+	 * @pre Must be called once during system startup before scheduling begins.
+	 * @author Yoon-Ki Hong
 	 */
 	void initializeMutex(void);
 
 private:
-	volatile uint32_t mWaitNum, mCurrentNum;
-	IRQn_Type mIrqNum;
-	static bool mInit;
+	volatile uint32_t mWaitNum, mCurrentNum; ///< Ticket counter issued on lock() and served on unlock().
+	IRQn_Type mIrqNum;                       ///< Optional peripheral IRQ masked while locked (-1 if unused).
+	static bool mInit;                       ///< Global mutex subsystem initialization flag.
 
 #if __YSS_MUTEX_DEBUG__
 	/// @brief Return address (Link Register) of the caller currently holding the mutex.

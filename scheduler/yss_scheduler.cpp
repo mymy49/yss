@@ -41,32 +41,33 @@
 // Pre-allocation depth used for scheduler stack bookkeeping.
 #define PREOCCUPY_DEPTH		(MAX_THREAD * 2)
 
-// Scheduler task descriptor.
+// Scheduler task control block (TCB) descriptor for each thread or trigger slot.
 typedef struct
 {
-	uintptr_t *malloc;          // Allocated stack memory
-	uintptr_t *sp;             // Current stack pointer for context switching
-	size_t  size;           // Stack size in bytes
-	void (*entry)(void *);    // Entry function for the thread
-	void *var;                // Parameter passed to the entry function
-	threadId_t indexNumber;
-	int16_t lockCnt;          // Nested protection count
-	bool able;                // Thread is runnable
-	bool allocated;           // This slot is in use
-	bool trigger;             // Trigger thread flag
-	bool triggerContinueFromSignal;  
-	bool signalLock;          // Prevent thread from being signaled
-	bool waitingForSignal;
-	bool waitingForSignalPendingFlag;
+	uintptr_t *malloc;               // Base pointer of heap-allocated stack memory.
+	uintptr_t *sp;                   // Saved stack pointer used during context switches.
+	size_t  size;                    // Allocated stack size in bytes.
+	void (*entry)(void *);           // Entry function pointer for the thread or trigger.
+	void *var;                       // Opaque argument passed to the entry function.
+	threadId_t indexNumber;          // Current index inside gActivatedThreadList.
+	int16_t lockCnt;                 // Nested thread-protection reference count.
+	bool able;                       // True when the slot is in the runnable active list.
+	bool allocated;                  // True when the slot is currently allocated.
+	bool trigger;                    // True if this slot represents a one-shot trigger.
+	bool triggerContinueFromSignal;  // True when a trigger resumes from a signal instead of restarting.
+	bool signalLock;                 // True to block external signal() calls to this slot.
+	bool waitingForSignal;           // True while the thread is sleeping in waitForSignal()/delayUs().
+	bool waitingForSignalPendingFlag;// Latches a signal delivered before the thread enters sleep().
 }volatile task_t;
 
+// Sorted delay-queue entry pairing an absolute wake-up timestamp with a thread ID.
 typedef struct
 {
-	uint64_t endtime;
-	threadId_t id;
+	uint64_t endtime;  // Absolute wake-up time in microseconds.
+	threadId_t id;     // Thread ID waiting for this deadline.
 }delay_t;
 
-// Global task list and scheduler metadata.
+// Global task descriptor table; initial slots (0..YSS__CORE_COUNT-1) represent each core's main thread.
 volatile task_t gYssThreadList[MAX_THREAD] = 
 {
 	{0, 0, 0, 0, 0, 0, 0, true, true, false, false, false},
@@ -81,15 +82,17 @@ volatile task_t gYssThreadList[MAX_THREAD] =
 #endif
 };
 
+// Ascending-sorted list of threads sleeping on the hardware delay timer.
 volatile delay_t gYssDelayList[MAX_THREAD];
 
-static volatile int32_t gNumOfThread = YSS__CORE_COUNT;                // Number of active thread slots
-static volatile threadId_t gRoundRobinThreadNum;         // Round robin scheduler index
-static volatile threadId_t gPendingSignalThreadList[MAX_THREAD];
-static volatile uint32_t gPendingSignalThreadCount;       // Pending signal/trigger queue count
-static volatile uint32_t gActivatedThreadCount = YSS__CORE_COUNT;
-static volatile int32_t gDelayCount;
+static volatile int32_t gNumOfThread = YSS__CORE_COUNT;          // Total allocated thread/trigger slots.
+static volatile threadId_t gRoundRobinThreadNum;                 // Current round-robin cursor in gActivatedThreadList.
+static volatile threadId_t gPendingSignalThreadList[MAX_THREAD]; // Priority dispatch list for signaled threads and triggers.
+static volatile uint32_t gPendingSignalThreadCount;              // Number of entries currently in gPendingSignalThreadList.
+static volatile uint32_t gActivatedThreadCount = YSS__CORE_COUNT;// Number of runnable threads in gActivatedThreadList.
+static volatile int32_t gDelayCount;                             // Number of active entries in gYssDelayList.
 
+// Compact list of runnable thread IDs cycled by the round-robin scheduler.
 static volatile threadId_t gActivatedThreadList[MAX_THREAD] = 
 {
 	0,
@@ -104,8 +107,8 @@ static volatile threadId_t gActivatedThreadList[MAX_THREAD] =
 #endif
 };
 
-static volatile threadId_t gLastThreadNum[YSS__CORE_COUNT];
-static volatile threadId_t gCurrentThreadNum[YSS__CORE_COUNT] = 
+static volatile threadId_t gLastThreadNum[YSS__CORE_COUNT];      // Previously executing thread ID per core.
+static volatile threadId_t gCurrentThreadNum[YSS__CORE_COUNT] =  // Currently executing thread ID per core.
 {
 	0,
 #if YSS__CORE_COUNT >= 2
@@ -121,8 +124,14 @@ static volatile threadId_t gCurrentThreadNum[YSS__CORE_COUNT] =
 
 void setDelayTimer(threadId_t id, uint64_t sleepTime);
 
+/**
+ * @details Inserts a thread into the active runnable list (gActivatedThreadList) if it is
+ *          not already active and capacity permits. Records its position in indexNumber so
+ *          later removal can compact the array directly from that index.
+ */
 inline void insertToActivatedThreadList(threadId_t id)
 {
+	// Only add the thread if it is currently inactive and the active list is not full.
 	if(gYssThreadList[id].able == false && gActivatedThreadCount < MAX_THREAD)
 	{
 		gActivatedThreadList[gActivatedThreadCount] = id;
@@ -131,11 +140,17 @@ inline void insertToActivatedThreadList(threadId_t id)
 	}
 }
 
+/**
+ * @details Removes a thread from the active runnable list (gActivatedThreadList) and shifts
+ *          trailing entries left by one slot while keeping each shifted thread's indexNumber
+ *          synchronized. Marks the removed thread's able flag as false.
+ */
 inline void removeFromActivatedThreadList(threadId_t id)
 {
 	if(gYssThreadList[id].able)
 	{
 		gActivatedThreadCount--;
+		// Compact the active list starting at the removed thread's slot.
 		for(uint32_t i = gYssThreadList[id].indexNumber; i < gActivatedThreadCount; i++)
 		{
 			gActivatedThreadList[i] = gActivatedThreadList[i + 1];
@@ -145,29 +160,49 @@ inline void removeFromActivatedThreadList(threadId_t id)
 	}
 }
 
+/**
+ * @details Stops the periodic hardware timer that drives preemptive time-slice ticks
+ *          (CNTPS on Cortex-A35 or SysTick on Cortex-M cores).
+ */
 inline void disableSchedulerTimer(void)
 {
 #if defined(YSS__CORE_CA35_H_GENERIC)
+	// Disable the secure physical generic timer on Cortex-A35.
 	raw_write_cntps_ctl_el1(0);
 #elif defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC)
+	// Clear the SysTick ENABLE bit on Cortex-M cores.
 	SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
 #endif
 }
 
+/**
+ * @details Starts the periodic hardware timer that drives preemptive time-slice ticks
+ *          (CNTPS on Cortex-A35 or SysTick on Cortex-M cores).
+ */
 inline void enableSchedulerTimer(void)
 {
 #if defined(YSS__CORE_CA35_H_GENERIC)
+	// Enable the secure physical generic timer on Cortex-A35.
 	raw_write_cntps_ctl_el1(1);
 #elif defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC)
+	// Set the SysTick ENABLE bit on Cortex-M cores.
 	SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk;
 #endif
 }
 
+/**
+ * @details Checks whether the supplied thread ID falls within the valid descriptor table
+ *          bounds [0, MAX_THREAD).
+ */
 static inline bool isValidThreadId(threadId_t id)
 {
     return id >= 0 && id < MAX_THREAD;
 }
 
+/**
+ * @details Checks whether the supplied thread ID is within bounds and currently marks an
+ *          allocated scheduler slot.
+ */
 static inline bool isAllocatedThreadId(threadId_t id)
 {
     return id >= 0 &&
@@ -175,21 +210,26 @@ static inline bool isAllocatedThreadId(threadId_t id)
            gYssThreadList[id].allocated;
 }
 
-/// @brief Put the current thread to sleep until it is signaled.
-/// @warning Must be called with interrupts DISABLED and the scheduler semaphore locked.
-/// @details Removes the current thread from the active runnable list and releases the
-///          scheduler semaphore. When no runnable thread remains, WFI is executed and
-///          interrupts are re-enabled so the wake-up ISR can run; otherwise yield() is
-///          called to switch to another runnable thread.
-/// @param cid Core ID of the calling processor.
+/**
+ * @details Puts the currently executing thread on processor @p cid into the signal-wait
+ *          state. Must be entered with interrupts disabled and the scheduler semaphore held.
+ *          Removes the thread from gActivatedThreadList, sets waitingForSignal, releases the
+ *          scheduler semaphore, and repeatedly yields until thread::signal() clears
+ *          waitingForSignal and re-inserts the thread into the runnable list.
+ * @see thread::signal(), thread::waitForSignal(), thread::delayUs()
+ */
 static inline void sleep(uint32_t cid)
 {
 	threadId_t id = gCurrentThreadNum[cid];
+
+	// Remove the current thread from round-robin scheduling and mark it as waiting.
 	removeFromActivatedThreadList(id);
 	gYssThreadList[id].waitingForSignal = true;
 
+	// Release the scheduler lock before yielding so other cores/ISRs can signal this thread.
 	semaphore::unlockSchedule();
 
+	// Keep yielding until a signal clears waitingForSignal and wakes this thread.
 	while(gYssThreadList[id].waitingForSignal)
 	{
 		thread::yield();
@@ -211,16 +251,26 @@ static inline void sleep(uint32_t cid)
 #if YSS__CORE_COUNT == 1
 namespace semaphore
 {
+/**
+ * @details Single-core stub returning constant core ID 0.
+ */
 uint32_t getId()
 {
 	return 0;
 }
 
+/**
+ * @details Single-core stub; cross-core hardware locking is unnecessary on single-core MCUs,
+ *          so this returns core ID 0 immediately.
+ */
 uint32_t lockSchedule()
 {
 	return 0;
 }
 
+/**
+ * @details Single-core no-op counterpart to lockSchedule().
+ */
 void unlockSchedule()
 {
 
@@ -232,11 +282,19 @@ namespace thread
 {
 void terminateThread(void);
 
+/**
+ * @details Allocates a scheduler slot and aligned stack buffer, builds the architecture-specific
+ *          initial exception frame (preloading R0/X0 with @p var, PC/ELR with @p func, LR/X30 with
+ *          terminateThread(), and R8-R12 on Cortex-M), initializes the task descriptor, and inserts
+ *          the thread into the active runnable list under a critical section.
+ * @see thread::remove(), thread::terminateThread()
+ */
 threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, void *r9, void *r10, void *r11, void *r12, bool signalLock)
 {
 	volatile task_t *thread;
     int32_t id = -1;
 
+    // Reject null entry points immediately.
     if (!func)
         return -1;
 
@@ -277,7 +335,7 @@ threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, voi
     memset(stackMem, 0xAA, stackSize);
 #endif
 
-    // 4. Locate an available scheduler slot.
+    // 4. Locate an available scheduler slot (index 0 is reserved for Core 0 main thread).
     for (uint32_t i = 1; i < MAX_THREAD; i++)
     {
         if (!gYssThreadList[i].allocated)
@@ -291,11 +349,12 @@ threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, voi
 
     if (id < 0)
     {
+        // Release the allocated stack if no free descriptor slot was found.
         delete[] stackMem;
 		goto error_handler;
     }
 
-    // 5. Construct the initial exception frame on the allocated stack.
+    // 5. Construct the initial exception frame at the top of the allocated descending stack.
 #if defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM33_H_GENERIC) || defined(YSS__CORE_CM0_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC) 
     wordCount = stackSize >> 2;
 #elif defined(YSS__CORE_CA35_H_GENERIC)
@@ -321,9 +380,11 @@ threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, voi
     sp -= 4;                                                // Skip R7-R4
     *sp = 0xfffffffd;                                       // EXC_RETURN (Thread mode using PSP)
 #elif defined(YSS__CORE_CA35_H_GENERIC)
+    // Align initial stack pointer to a 16-byte boundary as required by AArch64 AAPCS.
     if ((uintptr_t)sp & 0xF)
         sp--;
 	
+	// Reserve 100 64-bit slots matching the Cortex-A35 context save/restore frame layout.
 	sp -= 100;
 	sp[98] = (uintptr_t )var;                             // X0 (First argument passed to the thread entry function)
 	sp[69] = 0;                                           // Padding (8-byte alignment slot left by 'str x30, [x0, #-16]!')
@@ -334,7 +395,7 @@ threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, voi
 	sp[0] = 0;                                            // FPSR (Floating-point Status Register)
 #endif
 
-    // 6. Initialize Task descriptor metadata.
+    // 6. Initialize task descriptor metadata.
     thread->malloc = stackMem;
     thread->size = stackSize;
     thread->sp = sp;
@@ -347,7 +408,7 @@ threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, voi
 	thread->waitingForSignal = false;
 	thread->triggerContinueFromSignal = false;
 
-    // 7. Insert the new thread into the active runnable list and increment count.
+    // 7. Insert the new thread into the active runnable list and increment total thread count.
     insertToActivatedThreadList(id);
     gNumOfThread++;
 
@@ -359,21 +420,42 @@ error_handler :
     return id;
 }
 
+/**
+ * @details Delegates to the full thread::add() overload with initial R8-R12 registers zeroed.
+ */
 threadId_t add(void (*func)(void *var), void *var, int32_t stackSize, bool signalLock)
 {
 	return add(func, var, stackSize, 0, 0, 0, 0, 0, signalLock);
 }
 
+/**
+ * @details Casts the parameterless entry function to void(*)(void*) and delegates to thread::add()
+ *          with a null parameter pointer.
+ */
 threadId_t add(void (*func)(void), int32_t stackSize, bool signalLock)
 {
 	return add((void (*)(void *))func, 0, stackSize, signalLock);
 }
 
+/**
+ * @details Casts the parameterless entry function to void(*)(void*) and delegates to the
+ *          register-preloading thread::add() overload with a null parameter pointer.
+ */
 threadId_t add(void (*func)(void), int32_t stackSize, void *r8, void *r9, void *r10, void *r11, void *r12, bool signalLock)
 {
 	return add((void (*)(void *))func, 0, stackSize, r8, r9, r10, r11, r12, signalLock);
 }
 
+/**
+ * @details Safely removes a thread from scheduling and frees its stack memory:
+ *          1. Validates the thread ID and rejects self-removal or core-active slots.
+ *          2. Yields until the target thread's protection count (lockCnt) drops to zero.
+ *          3. Removes the thread from gActivatedThreadList, gPendingSignalThreadList, and
+ *             (when YSS_DELAY_TIMER is defined) gYssDelayList, rescheduling the delay timer
+ *             if the head entry was purged.
+ *          4. Frees the heap stack buffer, resets descriptor fields, and clears @p id to 0.
+ * @see thread::add(), thread::protect(), thread::unprotect(), thread::terminateThread()
+ */
 void remove(threadId_t &id)
 {
 	// 1. Enter critical section by capturing interrupt status, disabling interrupts, and acquiring the scheduler lock.
@@ -430,7 +512,7 @@ void remove(threadId_t &id)
 		}
 
 #if defined(YSS_DELAY_TIMER)
-		// Purge any remaining entry in the delay queue and reschedule the timer if needed.
+		// Purge any remaining entry in the delay queue and reschedule the timer if the earliest deadline changed.
 		for (uint32_t i = 0; i < gDelayCount; i++)
 		{
 			if (gYssDelayList[i].id == id)
@@ -445,6 +527,7 @@ void remove(threadId_t &id)
 				if (i == 0 && gDelayCount > 0)
 				{
 					uint64_t curTime = runtime::getUsec();
+					// Re-arm the delay timer if more than 1 ms remains; otherwise wake immediately.
 					if (gYssDelayList[0].endtime > curTime + 1000)
 						setDelayTimer(gYssDelayList[0].id, gYssDelayList[0].endtime - curTime - 1000);
 					else
@@ -472,11 +555,20 @@ error_handler :
 	__setCoreInterruptStatus(primask);
 }
 
+/**
+ * @details Looks up and returns the thread ID currently running on the calling processor core.
+ */
 threadId_t getCurrentThreadId(void)
 {
 	return gCurrentThreadNum[semaphore::getId()];
 }
 
+/**
+ * @details Atomically increments lockCnt for the calling thread under an IRQ and scheduler
+ *          critical section so concurrent thread::remove() calls wait until unprotect() is
+ *          invoked a matching number of times.
+ * @see thread::unprotect(), thread::remove()
+ */
 void protect(void)
 {
     // 1. Capture current interrupt state and enter critical section.
@@ -492,6 +584,12 @@ void protect(void)
     __setCoreInterruptStatus(primask);
 }
 
+/**
+ * @details Atomically decrements lockCnt (clamped at 0) for the calling thread. When the
+ *          count reaches zero, invokes yield() after releasing locks so any thread blocked in
+ *          thread::remove() can proceed promptly.
+ * @see thread::protect(), thread::remove()
+ */
 void unprotect(void)
 {
     // 1. Capture current interrupt state and enter critical section.
@@ -514,12 +612,13 @@ void unprotect(void)
         yield();
 }
 
-/// @brief Terminate the current thread and switch to the next runnable thread.
-/// @details This function is placed in the LR slot of the initial exception frame so
-///          that it is called automatically when the thread's entry function returns.
-///          It frees the heap-allocated stack, marks the slot as unused, decrements
-///          the thread count, and finally invokes yield() to trigger a PendSV context
-///          switch away from this (now freed) thread.
+/**
+ * @details Placed in the LR/X30 slot of a newly created thread's exception frame so it runs
+ *          automatically if the thread's entry function returns. Frees the thread's heap stack,
+ *          disables signaling, removes it from the active list, marks the slot unallocated,
+ *          decrements gNumOfThread, and yields to PendSV/SGI to switch to the next runnable thread.
+ * @see thread::add()
+ */
 void terminateThread(void)
 {
 	__disable_irq();
@@ -542,20 +641,35 @@ void terminateThread(void)
 	thread::yield();
 }
 
+/**
+ * @details Converts the millisecond duration to microseconds and delegates to delayUs().
+ * @see thread::delayUs()
+ */
 void delay(uint32_t delayTime)
 {
 	delayUs(delayTime * 1000);
 }
 
+/**
+ * @details Delays the calling thread until the microsecond deadline @c runtime::getUsec()+delayTime
+ *          is reached. When YSS_DELAY_TIMER is configured and another runnable thread exists (with
+ *          delayTime > 500 us), inserts the thread into the sorted gYssDelayList, programs the
+ *          hardware delay timer 500 us ahead of the deadline, and calls sleep() to avoid busy
+ *          polling; upon waking, removes its delay entry, reschedules the next earliest deadline,
+ *          and finishes the remaining sub-millisecond window via yielding. Without YSS_DELAY_TIMER,
+ *          repeatedly yields until the deadline expires.
+ * @see thread::delay(), sleep(), setDelayTimer()
+ */
 void delayUs(uint32_t delayTime)
 {
 #if defined(YSS_DELAY_TIMER)
-	// Compute the absolute wake-up time in microseconds.
+	// Capture interrupt state and lock the scheduler while manipulating gYssDelayList.
 	uint32_t primask = __getCoreInterruptStatus();
 	__disable_irq();
 	uint32_t cid = semaphore::lockSchedule();
 	volatile task_t *thread = &gYssThreadList[gCurrentThreadNum[cid]];
 
+	// Compute the absolute wake-up deadline in microseconds.
 	uint64_t curTime = runtime::getUsec();
 	uint64_t endTime = curTime + delayTime;
 #if defined(YSS__CORE_CA35_H_GENERIC)
@@ -566,32 +680,39 @@ void delayUs(uint32_t delayTime)
 	{
 		int32_t index;
 
+		// Find the sorted insertion index so gYssDelayList remains ordered by earliest endtime.
 		for(index = 0; index < gDelayCount; index++)
 		{
 			if(gYssDelayList[index].endtime > endTime)
 				break;		
 		}
 
+		// Shift later deadlines right by one slot to make room at index.
 		for(int32_t i = gDelayCount; index < i; i--)
 		{
 			gYssDelayList[i].endtime = gYssDelayList[i - 1].endtime;
 			gYssDelayList[i].id = gYssDelayList[i - 1].id;
 		}
 
+		// Store this thread's deadline and ID in the delay queue.
 		gYssDelayList[index].endtime = endTime;
 		gYssDelayList[index].id = gCurrentThreadNum[cid];
 
 		gDelayCount++;
 
+		// Clear any stale pending-signal latch before sleeping.
 		thread->waitingForSignalPendingFlag = false;
 
+		// If this thread now has the earliest deadline, arm the hardware delay timer 500 us early.
 		if(index == 0)
 		{
 			setDelayTimer(gCurrentThreadNum[cid], endTime - curTime - 500);
 		}
 
+		// Suspend this thread until the delay timer ISR (or another signal) wakes it.
 		sleep(cid);
 
+		// Re-enter critical section to remove this thread from gYssDelayList.
 		__disable_irq();
 		cid = semaphore::lockSchedule();
 
@@ -604,12 +725,14 @@ void delayUs(uint32_t delayTime)
 	    gDelayCount--;
 		if(index < gDelayCount)
 		{
+			// Compact trailing entries after removing this thread's slot.
 		    for(int32_t i = index; i < gDelayCount; i++)
 			{
 				gYssDelayList[i].endtime = gYssDelayList[i + 1].endtime;
 				gYssDelayList[i].id = gYssDelayList[i + 1].id;
 			}
 
+			// If the head entry was removed, reprogram the hardware delay timer for the next thread.
 		    if(index == 0 && gDelayCount > 0)
 		    {
 		        curTime = runtime::getUsec();
@@ -619,6 +742,7 @@ void delayUs(uint32_t delayTime)
 		        }
 		        else
 		        {
+		            // Next deadline is already imminent or overdue; wake it immediately.
 		            signal(gYssDelayList[0].id, false);
 		        }
 		    }
@@ -628,6 +752,7 @@ void delayUs(uint32_t delayTime)
 	semaphore::unlockSchedule();
 	__setCoreInterruptStatus(primask);
 
+	// Spin-yield for the remaining sub-millisecond window (or full delay if hardware sleep was skipped).
 	while (1)
 	{
 		// Return as soon as the current time meets or exceeds the deadline.
@@ -653,6 +778,12 @@ void delayUs(uint32_t delayTime)
 #endif
 }
 
+/**
+ * @details Clears waitingForSignalPendingFlag on the calling thread under a critical section
+ *          so a subsequent waitForSignal() call will not return prematurely due to an earlier
+ *          unconsumed signal.
+ * @see thread::waitForSignal(), thread::signal()
+ */
 void resetWaitingSignalPendingFlag(void)
 {
 	uint32_t cid = semaphore::lockSchedule();
@@ -660,14 +791,24 @@ void resetWaitingSignalPendingFlag(void)
 	__disable_irq();
 	task_t *thread = &gYssThreadList[gCurrentThreadNum[cid]];
 	
+	// Discard any latched signal flag for the current thread.
 	thread->waitingForSignalPendingFlag = false;
 
 	__setCoreInterruptStatus(primask);
 	semaphore::unlockSchedule();		
 }
 
+/**
+ * @details Blocks the calling thread until thread::signal() wakes it or @p timeout milliseconds
+ *          elapse. If a signal was already latched in waitingForSignalPendingFlag, consumes the
+ *          flag and returns immediately. Otherwise inserts the timeout deadline into gYssDelayList,
+ *          sleeps via sleep() when another runnable thread is available, and cleans up the delay
+ *          entry upon wake-up; if no other runnable thread exists, spins waiting for the pending flag.
+ * @see thread::signal(), thread::resetWaitingSignalPendingFlag(), sleep()
+ */
 void waitForSignal(uint32_t timeout)
 {
+	// Zero timeout returns immediately without blocking.
 	if(timeout == 0)
 		return;
 
@@ -676,6 +817,7 @@ void waitForSignal(uint32_t timeout)
 	uint32_t cid = semaphore::lockSchedule();
 	volatile task_t *thread = &gYssThreadList[gCurrentThreadNum[cid]];
 
+	// Consume an already-pending signal without entering sleep.
 	if(thread->waitingForSignalPendingFlag)
 	{
 		thread->waitingForSignalPendingFlag = false;
@@ -684,6 +826,7 @@ void waitForSignal(uint32_t timeout)
 		return;
 	}
 
+	// Calculate the timeout deadline in microseconds.
 	uint64_t curTime = runtime::getUsec();
 	uint64_t endTime = curTime + timeout * 1000;
 
@@ -695,30 +838,36 @@ void waitForSignal(uint32_t timeout)
 	{
 		int32_t index;
 
+		// Locate the sorted insertion position in gYssDelayList.
 		for(index = 0; index < gDelayCount; index++)
 		{
 			if(gYssDelayList[index].endtime > endTime)
 				break;		
 		}
 
+		// Shift later entries right by one slot.
 		for(int32_t i = gDelayCount; index < i; i--)
 		{
 			gYssDelayList[i].endtime = gYssDelayList[i - 1].endtime;
 			gYssDelayList[i].id = gYssDelayList[i - 1].id;
 		}
 
+		// Register this thread's timeout deadline.
 		gYssDelayList[index].endtime = endTime;
 		gYssDelayList[index].id = gCurrentThreadNum[cid];
 
 		gDelayCount++;
 
+		// Arm the hardware delay timer if this entry is now the earliest deadline.
 		if(index == 0)
 		{
 			setDelayTimer(gCurrentThreadNum[cid], endTime - curTime - 500);
 		}
 
+		// Sleep until signaled externally or by the delay timer ISR.
 		sleep(cid);
 
+		// Re-lock scheduler to purge this thread's timeout entry from gYssDelayList.
 		__disable_irq();
 		cid = semaphore::lockSchedule();
 
@@ -731,12 +880,14 @@ void waitForSignal(uint32_t timeout)
 	    gDelayCount--;
 		if(index < gDelayCount)
 		{
+			// Compact remaining delay entries.
 		    for(int32_t i = index; i < gDelayCount; i++)
 			{
 				gYssDelayList[i].endtime = gYssDelayList[i + 1].endtime;
 				gYssDelayList[i].id = gYssDelayList[i + 1].id;
 			}
 
+			// Re-arm the hardware delay timer for the new earliest entry if the head was removed.
 		    if(index == 0 && gDelayCount > 0)
 		    {
 		        curTime = runtime::getUsec();
@@ -755,6 +906,7 @@ void waitForSignal(uint32_t timeout)
 	}
 	else
 	{
+		// No other thread can run or delay list is full; re-enable IRQs and wait for the latch.
 		thread->waitingForSignal = false;
 		semaphore::unlockSchedule();
 		__enable_irq();
@@ -765,6 +917,18 @@ void waitForSignal(uint32_t timeout)
 	__setCoreInterruptStatus(primask);
 }
 
+/**
+ * @details Wakes a sleeping thread and schedules it with priority in the pending dispatch queue:
+ *          1. Optionally disables interrupts and locks the scheduler semaphore when @p lock is true.
+ *          2. Validates that @p id is allocated, not running on another core, and not signal-locked.
+ *          3. If the target is not currently waiting in sleep(), latches waitingForSignalPendingFlag
+ *             so its next waitForSignal() call returns immediately.
+ *          4. Re-inserts the target into gActivatedThreadList, marks triggerContinueFromSignal if it
+ *             is a trigger resuming mid-execution, clears waitingForSignal, and enqueues @p id at the
+ *             tail of gPendingSignalThreadList (moving any existing entry to the tail).
+ *          5. Requests a context switch via PendSV (Cortex-M) or SGI0 (Cortex-A35).
+ * @see thread::waitForSignal(), thread::resetWaitingSignalPendingFlag(), yss_switchContext()
+ */
 void signal(threadId_t id, bool lock)
 {	
     // 1. Capture current interrupt state and enter critical section if requested.
@@ -784,6 +948,7 @@ void signal(threadId_t id, bool lock)
 
 	volatile task_t *thread = &gYssThreadList[id];
 
+	// Reject unallocated IDs or threads currently executing on another processor core.
 	switch(cid)
 	{
 	case 0 :
@@ -851,25 +1016,28 @@ void signal(threadId_t id, bool lock)
     if (id < 0 || thread->signalLock)
 		goto error_handler;
 
+	// If the target is not currently sleeping, latch the signal for its upcoming waitForSignal().
 	if(thread->waitingForSignal == false)
 	{
 		thread->waitingForSignalPendingFlag = true;
 		goto error_handler;
 	}
 
-    // 3. Guard against pending dispatch queue overflow[cite: 5].
+    // 3. Guard against pending dispatch queue overflow.
     if (gPendingSignalThreadCount >= MAX_THREAD)
 		goto error_handler;
 
 	if(thread->able)
 	{
+		// Thread is already active in the runnable list; nothing more to enqueue.
 		goto error_handler;
 	}
 	else
 	{
-	    // 4. Ensure the target thread is re-inserted into the active runnable list.
+	    // 4. Re-insert the target thread into the active runnable list and clear its wait flag.
 	    insertToActivatedThreadList(id);
 		if(thread->trigger)
+			// Tell yss_switchContext() to resume this trigger's saved stack rather than rebuilding it.
 			thread->triggerContinueFromSignal = true;
 
 		thread->waitingForSignal = false;
@@ -913,17 +1081,27 @@ error_handler :
 	}
 }
 
+/**
+ * @details Saves the current interrupt mask, temporarily enables interrupts, triggers a
+ *          context switch via SCB_ICSR_PENDSVSET (Cortex-M) or GIC SGI0 (Cortex-A35),
+ *          and restores the original interrupt mask once execution returns to this thread.
+ * @see PendSV_Handler(), yss_switchContext()
+ */
 void yield(void)
 {
+    // Save caller's interrupt mask so PendSV/SGI can execute even if invoked with IRQs masked.
     uint32_t primask = __getCoreInterruptStatus();
 
 	__enable_irq();
 #if defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM33_H_GENERIC) || defined(YSS__CORE_CM0_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC) 
+	// Pend the lowest-priority PendSV exception to perform a context switch.
 	SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
 #elif defined(YSS__CORE_CA35_H_GENERIC)
+	// Send Software Generated Interrupt 0 to self to trigger a context switch on Cortex-A35.
 	GIC_SendSGI((IRQn_Type)0, 0, 2);
 #endif
 
+	// Restore the caller's original interrupt mask after resuming.
 	__setCoreInterruptStatus(primask);
 }
 }
@@ -932,11 +1110,19 @@ namespace trigger
 {
 void disable(void);
 
+/**
+ * @details Reserves a scheduler slot and allocates an aligned stack buffer for a one-shot
+ *          trigger task. Unlike thread::add(), the trigger starts dormant (able = false) and
+ *          its exception frame is not initialized until dispatched via trigger::run() and
+ *          prepareStack().
+ * @see trigger::run(), trigger::remove(), trigger::prepareStack()
+ */
 triggerId_t add(void (*func)(void *), void *var, int32_t stackSize)
 {
 	volatile task_t *thread;
     int32_t id = -1;
 
+    // Reject null entry points immediately.
     if (!func)
         return id;
 
@@ -981,6 +1167,7 @@ triggerId_t add(void (*func)(void *), void *var, int32_t stackSize)
 
     if (id < 0)
     {
+        // Free the pre-allocated stack buffer if no scheduler slot was available.
         delete[] stackMem;
 		goto error_handler;
     }
@@ -1010,11 +1197,24 @@ error_handler :
     return id;
 }
 
+/**
+ * @details Casts the parameterless entry function to void(*)(void*) and delegates to
+ *          trigger::add() with a null argument pointer.
+ */
 triggerId_t add(void (*func)(void), int32_t  stackSize)
 {
 	return add((void (*)(void *))func, 0, stackSize);
 }
 
+/**
+ * @details Removes a trigger slot from scheduling and frees its stack memory:
+ *          1. Validates the trigger ID and rejects self-removal or active-core slots.
+ *          2. Waits via thread::yield() until lockCnt drops to zero.
+ *          3. Removes the slot from gActivatedThreadList, gPendingSignalThreadList, and
+ *             gYssDelayList (when YSS_DELAY_TIMER is enabled), frees the stack, clamps the
+ *             round-robin cursor, and sets @p id to -1.
+ * @see trigger::add(), trigger::protect(), trigger::unprotect()
+ */
 void remove(triggerId_t &id)
 {
     // 1. Enter critical section by capturing interrupt status, disabling interrupts, and acquiring the scheduler lock.
@@ -1041,7 +1241,6 @@ void remove(triggerId_t &id)
 		goto error_handler;
 
     // 3. Wait until the trigger's protection count drops to zero before proceeding.
-
     while (thread->lockCnt > 0)
     {
 		semaphore::unlockSchedule();
@@ -1086,6 +1285,7 @@ void remove(triggerId_t &id)
 				if (i == 0 && gDelayCount > 0)
 				{
 					uint64_t curTime = runtime::getUsec();
+					// Re-arm the hardware delay timer or signal immediately if the next deadline is imminent.
 					if (gYssDelayList[0].endtime > curTime + 1000)
 						setDelayTimer(gYssDelayList[0].id, gYssDelayList[0].endtime - curTime - 1000);
 					else
@@ -1117,6 +1317,12 @@ error_handler :
     __setCoreInterruptStatus(primask);
 }
 
+/**
+ * @details Reconstructs a fresh initial exception frame at the top of a trigger's stack buffer
+ *          immediately before dispatch so the trigger always begins executing from its entry
+ *          function with LR/X30 pointing to trigger::disable(). Resets signal-wait flags.
+ * @see yss_switchContext(), trigger::run(), trigger::disable()
+ */
 static inline void prepareStack(triggerId_t id)
 {
 	volatile task_t *thread = &gYssThreadList[id];
@@ -1135,16 +1341,18 @@ static inline void prepareStack(triggerId_t id)
         sp--;
 
     *sp-- = 0x61000000;                              // xPSR (Thumb state)
-    *sp-- = (uintptr_t)thread->entry;      // PC (Trigger entry function)
-    *sp-- = (uintptr_t)(void (*)(void))disable;       // LR (Return stub that puts trigger into dormant state)
+    *sp-- = (uintptr_t)thread->entry;                // PC (Trigger entry function)
+    *sp-- = (uintptr_t)(void (*)(void))disable;      // LR (Return stub that puts trigger into dormant state)
     sp -= 4;                                         // Skip hardware-saved R12, R3, R2, R1
-    *sp-- = (uintptr_t)thread->var;        // R0 (Parameter passed to trigger)
+    *sp-- = (uintptr_t)thread->var;                  // R0 (Parameter passed to trigger)
     sp -= 8;                                         // Skip callee-saved R11-R4
     *sp = 0xfffffffd;                                // EXC_RETURN (Return to Thread mode using PSP)
 #elif defined(YSS__CORE_CA35_H_GENERIC)
+    // Align stack pointer to a 16-byte boundary per AArch64 ABI.
     if ((uintptr_t)sp & 0xF)
         sp--;
 	
+	// Reserve 100 64-bit slots matching the Cortex-A35 context frame layout.
 	sp -= 100;
 	sp[98] = (uintptr_t )thread->var;                // X0 (First argument passed to the trigger entry function)
     sp[69] = 0;                                      // Padding (8-byte alignment slot left by 'str x30, [x0, #-16]!')
@@ -1155,12 +1363,20 @@ static inline void prepareStack(triggerId_t id)
     sp[0] = 0;                                       // FPSR (Floating-point Status Register)
 #endif
 
+    // Commit rebuilt stack pointer and clear transient signal-wait flags.
     thread->sp = sp;
 	thread->waitingForSignal = false;
 	thread->waitingForSignalPendingFlag = false;
 	thread->triggerContinueFromSignal = false;
 }
 
+/**
+ * @details Activates a dormant trigger for one-shot execution by inserting it into
+ *          gActivatedThreadList, pushing its ID onto gPendingSignalThreadList, and pending
+ *          a context switch (PendSV or SGI0). Ignores requests if the ID is invalid, already
+ *          active, waiting on a signal, or already queued.
+ * @see trigger::add(), trigger::prepareStack(), yss_switchContext()
+ */
 void run(triggerId_t id)
 {
 	volatile task_t *thread = &gYssThreadList[id];
@@ -1173,7 +1389,7 @@ void run(triggerId_t id)
     if (!isAllocatedThreadId(id))
         goto error_handler;
 
-    // 2. Reject tasks that are not configured as triggers or are already active.
+    // 2. Reject tasks that are not configured as triggers or are already active/sleeping.
     if (!thread->trigger || thread->able || thread->waitingForSignal || gPendingSignalThreadCount >= MAX_THREAD)
         goto error_handler;
 
@@ -1202,23 +1418,23 @@ error_handler :
     __setCoreInterruptStatus(primask);
 }
 
-/// @brief Disable the currently running trigger, preventing it from running until re-triggered.
-/// @details This function is placed in the LR slot of the trigger's exception frame so that
-///          it executes automatically when the trigger entry function returns.  It loops
-///          forever, each iteration clearing the able flag and yielding so the scheduler
-///          selects another thread.  The loop is necessary because a PendSV may not fire
-///          immediately if it is invoked from an interrupt context; repeating the disable
-///          ensures the trigger never re-enters its entry function before the next run().
+/**
+ * @details Placed in the LR/X30 slot of a trigger's exception frame by prepareStack() so that
+ *          it runs automatically when the trigger entry function returns. Loops indefinitely,
+ *          clearing signal-wait state, removing the trigger from gActivatedThreadList, and
+ *          yielding until the next trigger::run() rebuilds its stack frame. Looping guarantees
+ *          dormancy even if PendSV is delayed (for example, when triggered from an ISR).
+ * @see trigger::prepareStack(), trigger::run()
+ */
 void disable(void)
 {
 	uint32_t cid = semaphore::lockSchedule();
 	__disable_irq();
 
 	volatile task_t *thread = &gYssThreadList[gCurrentThreadNum[cid]];
-	// Keep this trigger disabled until it is explicitly re-triggered.
-	// The loop ensures the able flag stays clear even if a PendSV is delayed
-	// (e.g., when run() is called from an interrupt context).
 
+	// Keep this trigger dormant until it is explicitly re-triggered.
+	// Repeating the removal inside a loop handles delayed PendSV switches safely.
 	while(1)
 	{
 		thread->waitingForSignal = false;
@@ -1233,6 +1449,12 @@ void disable(void)
 	}
 }
 
+/**
+ * @details Atomically increments lockCnt for the currently executing trigger task under an
+ *          IRQ and scheduler critical section so trigger::remove() waits until unprotect()
+ *          releases all nested protections.
+ * @see trigger::unprotect(), trigger::remove()
+ */
 void protect(void)
 {
     // 1. Capture current interrupt state and enter critical section.
@@ -1248,6 +1470,12 @@ void protect(void)
     __setCoreInterruptStatus(primask);
 }
 
+/**
+ * @details Atomically decrements lockCnt (clamped at 0) for the currently executing trigger
+ *          task, yielding immediately once the count reaches zero so any blocked
+ *          trigger::remove() call can continue.
+ * @see trigger::protect(), trigger::remove()
+ */
 void unprotect(void)
 {
     // 1. Capture current interrupt state and enter critical section.
@@ -1274,23 +1502,37 @@ void unprotect(void)
 // System exception handlers used by the scheduler for context switching.
 extern "C"
 {
-	/// @brief SysTick ISR — requests a PendSV context switch on every tick.
-	/// @details SysTick fires at the configured scheduler tick rate.  Instead of
-	///          performing the context switch directly (which would increase ISR latency
-	///          for other handlers), it simply pends PendSV.  Because PendSV runs at the
-	///          lowest interrupt priority, the actual register save/restore occurs only
-	///          after all other pending ISRs have completed.
+	/**
+	 * @details SysTick interrupt handler invoked at the configured scheduler tick rate.
+	 *          Rather than switching contexts inline (which would delay higher-priority
+	 *          peripheral ISRs), it sets SCB_ICSR_PENDSVSET to defer context switching to
+	 *          the lowest-priority PendSV exception.
+	 * @see PendSV_Handler(), yss_switchContext()
+	 */
 	void SysTick_Handler(void)
 	{
 #if !defined(YSS__MCU_SMALL_SRAM_NO_SCHEDULE)
 #if defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM33_H_GENERIC) || defined(YSS__CORE_CM0_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC)
-		// Do not disable interrupts here to reduce latency for higher-priority interrupts.
+		// Do not disable interrupts here to minimize latency for higher-priority interrupts.
 		SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
 #endif
 #endif
 	}
 
 uintptr_t yss_switchContext(uintptr_t currentSp) __attribute__((optimize("-O2")));
+
+/**
+ * @details Core scheduler dispatcher called from PendSV_Handler() (Cortex-M) or the SGI
+ *          context-switch assembly handler (Cortex-A35):
+ *          1. Stores @p currentSp into the interrupted thread's task descriptor.
+ *          2. Gives priority to gPendingSignalThreadList (LIFO pop), rebuilding a trigger's
+ *             initial stack via trigger::prepareStack() unless it is resuming from a signal.
+ *          3. Otherwise advances the round-robin cursor across gActivatedThreadList (skipping
+ *             threads currently executing on other cores in multi-core configurations).
+ *          4. Resets the scheduler timer counter for a full new time slice and returns the
+ *             selected thread's saved stack pointer.
+ * @see PendSV_Handler(), trigger::prepareStack()
+ */
 uintptr_t yss_switchContext(uintptr_t currentSp)
 {
 	uint32_t cid = semaphore::lockSchedule();
@@ -1307,13 +1549,14 @@ uintptr_t yss_switchContext(uintptr_t currentSp)
 	// 2. Select the next runnable thread based on priority.
 	if (gPendingSignalThreadCount > 0)
 	{
-		// Highest priority: Dispatched pending signals/triggers.
+		// Highest priority: pop the most recently queued pending signal or trigger.
 		gPendingSignalThreadCount--;
 		id = gCurrentThreadNum[cid] = gPendingSignalThreadList[gPendingSignalThreadCount];
 		gPendingSignalThreadList[gPendingSignalThreadCount] = 0;
 
 		thread = &gYssThreadList[id];
 	
+		// Build a fresh exception frame for newly dispatched triggers; skip when resuming from waitForSignal().
 		if(thread->trigger && !thread->triggerContinueFromSignal)
 			trigger::prepareStack(id);
 
@@ -1322,8 +1565,10 @@ uintptr_t yss_switchContext(uintptr_t currentSp)
 	else
 	{
 #if YSS__CORE_COUNT >= 2
+		// Release this core's active thread slot before searching for an idle runnable thread.
 		gCurrentThreadNum[cid] = -1;
 
+		// Advance round-robin cursor until finding a runnable thread not executing on another core.
 		do
 		{
 			gRoundRobinThreadNum++;
@@ -1344,7 +1589,7 @@ uintptr_t yss_switchContext(uintptr_t currentSp)
 		id = gCurrentThreadNum[cid] = gActivatedThreadList[gRoundRobinThreadNum];
 		thread = &gYssThreadList[id];
 #else
-		// Standard round-robin selection among active threads.
+		// Standard round-robin selection among active runnable threads.
 		gRoundRobinThreadNum++;
 		if ((uint32_t)gRoundRobinThreadNum >= gActivatedThreadCount)
 			gRoundRobinThreadNum = 0;
@@ -1358,7 +1603,7 @@ uintptr_t yss_switchContext(uintptr_t currentSp)
 	__enable_irq();
 #endif
 
-	// 3. Reset the scheduler timer counter so the new thread gets a full time-slice.
+	// 3. Reset the scheduler timer counter so the newly selected thread gets a full time slice.
 #if defined(YSS__CORE_CM3_CM4_CM7_H_GENERIC) || defined(YSS__CORE_CM33_H_GENERIC) || defined(YSS__CORE_CM0_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC) 
 	SysTick->VAL = 0;
 #elif defined(YSS__CORE_CA35_H_GENERIC)
@@ -1372,6 +1617,16 @@ uintptr_t yss_switchContext(uintptr_t currentSp)
 }
 
 void PendSV_Handler(void) __attribute__((naked));
+
+/**
+ * @details Naked Cortex-M PendSV exception handler performing low-level thread context save
+ *          and restore using the Process Stack Pointer (PSP). Saves EXC_RETURN, callee-saved
+ *          core registers R4-R11, and (when FPU lazy/active framing is enabled) S16-S31 onto
+ *          the outgoing thread's stack, calls yss_switchContext() on MSP to select the next
+ *          thread's PSP, restores the incoming thread's registers, updates PSP, and returns
+ *          from exception via BX LR.
+ * @see yss_switchContext(), SysTick_Handler()
+ */
 void PendSV_Handler(void)
 {
 #if !defined(YSS__MCU_SMALL_SRAM_NO_SCHEDULE)
@@ -1384,62 +1639,74 @@ void PendSV_Handler(void)
 
 #if defined(__FPU_PRESENT) && __FPU_USED == 1
         // Test EXC_RETURN bit 4: 0 = FPU frame active (extended), 1 = Standard frame
-        "tst     lr, #0x10               \n"
-        "it      eq                      \n"
-        "vstmdbeq r0!, {s16-s31}         \n" // Save callee-saved FPU registers if used
+        "tst     lr, #0x10               \n" // Check if outgoing thread uses extended FPU frame
+        "it      eq                      \n" // Conditionally execute next instruction if bit 4 == 0
+        "vstmdbeq r0!, {s16-s31}         \n" // Push callee-saved FPU registers S16-S31 onto PSP
 #endif
-        "mov     r3, lr                  \n" // Preserve EXC_RETURN in R3
-        "stmdb   r0!, {r3-r11}           \n" // Push EXC_RETURN (R3) and callee registers R4-R11
+        "mov     r3, lr                  \n" // Copy EXC_RETURN from LR into R3 for stacking
+        "stmdb   r0!, {r3-r11}           \n" // Push EXC_RETURN (R3) and callee-saved R4-R11
 
         // ----------------------------------------------------------------------
         // 2. DISPATCH SCHEDULER (MSP Context)
         // ----------------------------------------------------------------------
-        "bl      yss_switchContext       \n" // R0 contains currentSp, returns nextSp in R0
+        "bl      yss_switchContext       \n" // Pass currentSp in R0; receive nextSp in R0
 
         // ----------------------------------------------------------------------
         // 3. RESTORE NEXT THREAD CONTEXT FROM PSP (R0)
         // ----------------------------------------------------------------------
-        "ldmia   r0!, {r3-r11}           \n" // Pop EXC_RETURN (into R3) and callee registers R4-R11
+        "ldmia   r0!, {r3-r11}           \n" // Pop EXC_RETURN (into R3) and callee-saved R4-R11
         "mov     lr, r3                  \n" // Restore EXC_RETURN into LR
 
 #if defined(__FPU_PRESENT) && __FPU_USED == 1
         // Test restored EXC_RETURN bit 4: restore FPU registers if next thread used FPU
-        "tst     lr, #0x10               \n"
-        "it      eq                      \n"
-        "vldmiaeq r0!, {s16-s31}         \n" // Restore callee-saved FPU registers
+        "tst     lr, #0x10               \n" // Check if incoming thread has saved FPU state
+        "it      eq                      \n" // Conditionally execute next instruction if bit 4 == 0
+        "vldmiaeq r0!, {s16-s31}         \n" // Pop callee-saved FPU registers S16-S31 from PSP
 #endif
-        "msr     psp, r0                 \n" // Update PSP with the new stack pointer
+        "msr     psp, r0                 \n" // Load incoming thread's top-of-stack into PSP
         "bx      lr                      \n" // Exception return using restored EXC_RETURN
     );
 
 #elif defined(YSS__CORE_CM0_H_GENERIC) || defined(YSS__CORE_CM23_H_GENERIC)
-    // Cortex-M0 context save/restore using low registers
+    // Cortex-M0 / Cortex-M23 context save/restore using Thumb-1 low-register instructions.
+    // Stack layout below hardware-saved frame (36 bytes total):
+    //   [sp +  0..19]: R3 (EXC_RETURN), R4, R5, R6, R7
+    //   [sp + 20..35]: R8, R9, R10, R11
     __asm volatile(
-        "mrs     r0, psp                 \n"
-        "mov     r3, lr                  \n"
-        "sub     r0, r0, #36             \n"
-        "stm     r0!, {r3-r7}            \n"
-        "mov     r3, r8                  \n"
-        "mov     r4, r9                  \n"
-        "mov     r5, r10                 \n"
-        "mov     r6, r11                 \n"
-        "stm     r0!, {r3-r6}            \n"
-        "sub     r0, r0, #36             \n"
+        // ----------------------------------------------------------------------
+        // 1. SAVE CURRENT THREAD CONTEXT TO PSP (9 words = 36 bytes)
+        // ----------------------------------------------------------------------
+        "mrs     r0, psp                 \n" // R0 = current Process Stack Pointer (PSP)
+        "mov     r3, lr                  \n" // Copy EXC_RETURN from LR into R3
+        "sub     r0, r0, #36             \n" // Reserve 36 bytes (9 words) below hardware frame
+        "stm     r0!, {r3-r7}            \n" // Store EXC_RETURN (R3) and low registers R4-R7; R0 += 20
+        "mov     r3, r8                  \n" // Move high register R8 into low register R3
+        "mov     r4, r9                  \n" // Move high register R9 into low register R4
+        "mov     r5, r10                 \n" // Move high register R10 into low register R5
+        "mov     r6, r11                 \n" // Move high register R11 into low register R6
+        "stm     r0!, {r3-r6}            \n" // Store R8-R11 at [base + 20..35]; R0 += 16
+        "sub     r0, r0, #36             \n" // Rewind R0 back to the new bottom-of-frame SP
 
-        "bl      yss_switchContext       \n"
+        // ----------------------------------------------------------------------
+        // 2. DISPATCH SCHEDULER (MSP Context)
+        // ----------------------------------------------------------------------
+        "bl      yss_switchContext       \n" // Pass currentSp in R0; receive nextSp in R0
 
-        "add     r0, r0, #20             \n"
-        "ldm     r0!, {r3-r6}            \n"
-        "mov     r8, r3                  \n"
-        "mov     r9, r4                  \n"
-        "mov     r10, r5                 \n"
-        "mov     r11, r6                 \n"
-        "sub     r0, r0, #36             \n"
-        "ldm     r0!, {r3-r7}            \n"
-        "mov     lr, r3                  \n"
-        "add     r0, r0, #16             \n"
-        "msr     psp, r0                 \n"
-        "bx      lr                      \n"
+        // ----------------------------------------------------------------------
+        // 3. RESTORE NEXT THREAD CONTEXT FROM PSP (R0)
+        // ----------------------------------------------------------------------
+        "add     r0, r0, #20             \n" // Advance R0 to saved R8-R11 slot ([nextSp + 20])
+        "ldm     r0!, {r3-r6}            \n" // Load saved R8-R11 into R3-R6; R0 += 16
+        "mov     r8, r3                  \n" // Restore high register R8
+        "mov     r9, r4                  \n" // Restore high register R9
+        "mov     r10, r5                 \n" // Restore high register R10
+        "mov     r11, r6                 \n" // Restore high register R11
+        "sub     r0, r0, #36             \n" // Rewind R0 back to saved R3-R7 slot ([nextSp + 0])
+        "ldm     r0!, {r3-r7}            \n" // Load EXC_RETURN (R3) and R4-R7; R0 += 20
+        "mov     lr, r3                  \n" // Restore EXC_RETURN into LR
+        "add     r0, r0, #16             \n" // Skip past already-restored R8-R11 to hardware frame
+        "msr     psp, r0                 \n" // Update PSP with incoming thread's hardware frame SP
+        "bx      lr                      \n" // Exception return using restored EXC_RETURN
     );
 #endif
 #endif
@@ -1453,6 +1720,9 @@ namespace thread
 {
 extern "C"
 {
+/**
+ * @details No-op yield stub compiled when scheduling is disabled on small-SRAM targets.
+ */
 void yield(void)
 {
 

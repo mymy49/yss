@@ -8,37 +8,34 @@
  * @file peripheral.h
  * @brief Target-specific hardware register and peripheral mapping wrapper.
  *
- * @details
- * This file is a single-include selector that includes the correct
- * vendor-specific hardware peripheral register definitions (`_TypeDef`
- * structures, register bit-field definitions, and `IRQn_Type` enumerations)
- * for the active MCU target, as determined by the macros defined in `mcu.h`.
+ * Single-include selector that includes the correct vendor-specific hardware peripheral
+ * register definitions (`_TypeDef` structures, register bit-field definitions, and
+ * `IRQn_Type` enumerations) for the active MCU target determined by `mcu.h`.
  *
- * By centralizing the register header selection here, all yss driver source
- * files can use `#include <drv/peripheral.h>` instead of referencing
- * vendor-specific headers directly. This keeps driver code portable across
- * different MCU families.
+ * Centralizing vendor header selection here allows all yss driver sources to use
+ * `#include <drv/peripheral.h>` for portability across MCU families.
  *
  * ### Supported Targets and Included Headers
- * | MCU Family            | Included Header                              |
- * |-----------------------|----------------------------------------------|
- * | STM32F1               | `targets/st/stm32f1xx.h`                    |
- * | STM32F4               | `targets/st/stm32f4xx.h`                    |
- * | STM32F7               | `targets/st/stm32f7xx.h`                    |
- * | STM32G4               | `targets/st/stm32g4xx.h`                    |
- * | GD32F10X_XD           | `targets/st/stm32f103xg.h` (compatible)     |
- * | GD32F10X_MD           | `targets/st/stm32f103xb.h` (compatible)     |
- * | GD32F4                | `targets/st_gigadevice/gd32f4xx.h`          |
- * | NRF52840_XXAA         | `targets/nordic/nrf52840.h`                 |
- * | STM32L1               | `targets/st_gigadevice/stm32l1xx.h`         |
- * | STM32F0               | `targets/st/stm32f0xx.h`                    |
- * | EFM32PG22/EFR32BG22   | `targets/siliconlabs/em_device.h`           |
- * | MAX32672              | `targets/maxim/max32672/max32672.h`         |
- * | W7500                 | `targets/wiznet/w7500x.h`                   |
- * | i.MX RT1011           | `targets/nxp/MIMXRT1011.h`                  |
- * | Nuvoton M4xx / M25x   | `NuMicro.h`                                 |
- * | MAX32665 family       | Multiple Maxim register headers              |
- * | Unknown (fallback)    | Cortex-M4 generic CMSIS definitions          |
+ * | MCU Family                    | Included Header                              |
+ * |-------------------------------|----------------------------------------------|
+ * | STM32F1                       | `stm32f1xx.h`                                |
+ * | STM32F4                       | `stm32f4xx.h`                                |
+ * | STM32F7                       | `stm32f7xx.h`                                |
+ * | STM32G4                       | `stm32g4xx.h`                                |
+ * | GD32F10X_XD                   | `stm32f103xg.h` (compatible)                 |
+ * | GD32F10X_MD                   | `stm32f103xb.h` (compatible)                 |
+ * | GD32F4                        | `gd32f4xx.h`                                 |
+ * | NRF52840_XXAA                 | `nrf52840.h`                                 |
+ * | STM32L1                       | `stm32l1xx.h`                                |
+ * | STM32F0                       | `stm32f0xx.h`                                |
+ * | EFM32PG22 / EFR32BG22         | `em_device.h`                                |
+ * | MAX32672                      | `max32672.h`                                 |
+ * | W7500                         | `w7500x.h`                                   |
+ * | i.MX RT1011                   | `MIMXRT1011.h`                               |
+ * | Nuvoton M4xx / M25x / MA35H0  | `NuMicro.h`                                  |
+ * | MAX32665 family               | Maxim register headers + CMSIS Cortex-M4     |
+ *
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_PERIPHERAL__H_
@@ -49,33 +46,33 @@
 
 #if defined(STM32F1)
 
-#include <targets/st/stm32f1xx.h>
+#include <stm32f1xx.h>
 
 #elif defined(STM32G4)
 
-#include <targets/st/stm32g4xx.h>
+#include <stm32g4xx.h>
 
 #elif defined(STM32F4)
 
-#include <targets/st/stm32f4xx.h>
+#include <stm32f4xx.h>
 
 #elif defined(STM32F7)
 
-#include <targets/st/stm32f7xx.h>
+#include <stm32f7xx.h>
 
 #elif defined(GD32F10X_XD)
 
-#include <targets/st/stm32f103xg.h>
-#include <targets/st/define_stm32f103xx.h>
+#include <stm32f103xg.h>
+#include <define_stm32f103xx.h>
 
 #elif defined(GD32F10X_MD)
 
-#include <targets/st/stm32f103xb.h>
-#include <targets/st/define_stm32f103xx.h>
+#include <stm32f103xb.h>
+#include <define_stm32f103xx.h>
 
 #elif defined(GD32F4)
 
-#include <targets/st_gigadevice/gd32f4xx.h>
+#include <gd32f4xx.h>
 
 #elif defined(NRF52840_XXAA)
 
@@ -83,30 +80,29 @@
 
 #elif defined(STM32L1)
 
-#include <targets/st_gigadevice/stm32l1xx.h>
+#include <stm32l1xx.h>
 
 #elif defined(STM32F0)
 
-#include <targets/st/stm32f0xx.h>
+#include <stm32f0xx.h>
 
 #elif defined(EFM32PG22) || defined(EFR32BG22)
 
-#include <targets/siliconlabs/em_device.h>
+#include <em_device.h>
 
 #elif defined(MAX32672)
 
-#include <targets/maxim/max32672/max32672.h>
-#include <targets/maxim/max32672/define_max32672.h>
+#include <max32672.h>
+#include <define_max32672.h>
 
 #elif defined(W7500)
 
-#include <targets/wiznet/w7500x.h>
-#include <targets/wiznet/define_w7500x.h>
+#include <w7500x.h>
+#include <define_w7500x.h>
 
 #elif defined(CPU_MIMXRT1011DAE5A)
 
-#include <targets/nxp/MIMXRT1011.h>
-//#include <targets/nxp/define_w7500x.h>
+#include <MIMXRT1011.h>
 
 #elif defined(__M4xx_FAMILY) || defined(__M25x_FAMILY) || defined(__MA35H0_FAMILY)
 
@@ -147,7 +143,7 @@
 */
 
 /**
- * @details  Interrupt Number Definition.
+ * @brief Interrupt number definitions for the MAX32665 Cortex-M4 core exceptions.
  */
 typedef enum IRQn
 {

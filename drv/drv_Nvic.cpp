@@ -11,15 +11,29 @@
 
 /**
  * @file drv_Nvic.cpp
- * @brief Generic NVIC (Nested Vectored Interrupt Controller) driver source file.
+ * @details Implementation of the `Nvic` interrupt controller wrapper for Cortex-M
+ *          (NVIC) and Cortex-A35 (GIC) targets.
  */
 
+/**
+ * @details Constructs the base `Drv` object with null clock and interrupt callbacks
+ *          because the interrupt controller itself does not require peripheral gating.
+ * @see Drv::Drv(void (*)(bool), void (*)(bool), void (*)(void))
+ */
 Nvic::Nvic(void) : Drv(0, 0)
 {
 }
 
+/**
+ * @details Dispatches to the core-specific `__enableInterrupt(position)` or
+ *          `__disableInterrupt(position)` macro defined in `mcu.h` (mapping to
+ *          `NVIC_EnableIRQ`/`NVIC_DisableIRQ` on Cortex-M or `GIC_EnableIRQ`/`GIC_DisableIRQ`
+ *          on Cortex-A35).
+ * @see mcu.h
+ */
 void Nvic::enableInterrupt(IRQn_Type position, bool en)
 {
+	// Enable or disable the target IRQ line in the core interrupt controller.
 	if(en)
 		__enableInterrupt(position);
 	else

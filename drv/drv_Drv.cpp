@@ -10,9 +10,18 @@
 
 /**
  * @file drv_Drv.cpp
- * @brief Base Driver class source file.
+ * @details Implementation of the `Drv` base peripheral driver class, providing clock control,
+ *          interrupt control, hardware reset, frequency query, DMA channel acquisition, and
+ *          AArch64 data cache maintenance helpers.
  */
 
+/**
+ * @details Stores the individual clock, interrupt, and reset callback pointers supplied to
+ *          the legacy constructor.
+ * @see Drv::Drv(const setup_t &)
+ * @bug `mGetClockFunc` is not initialized by this constructor; calling `getClockFrequency()`
+ *      on an instance constructed with this overload invokes an uninitialized function pointer.
+ */
 Drv::Drv(void (*clockFunc)(bool en), void (*nvicFunc)(bool en), void (*resetFunc)(void))
 {
 	// Store the platform-specific callbacks for clock, interrupt, and reset control.
@@ -21,6 +30,11 @@ Drv::Drv(void (*clockFunc)(bool en), void (*nvicFunc)(bool en), void (*resetFunc
 	mResetFunc = resetFunc;
 }
 
+/**
+ * @details Copies all four platform-specific callback pointers (clock, interrupt, reset,
+ *          and clock frequency query) from the provided `setup_t` structure.
+ * @see Drv::setup_t
+ */
 Drv::Drv(const setup_t &setup)
 {
 	// Initialize callback members from the provided driver setup structure.
@@ -30,6 +44,10 @@ Drv::Drv(const setup_t &setup)
 	mGetClockFunc = setup.getClockFunc;
 }
 
+/**
+ * @details Sets all four platform callback pointers to zero (null) so that subsequent
+ *          control methods perform safe no-op checks.
+ */
 Drv::Drv(void)
 {
 	// Initialize all callbacks to null so driver methods can safely check existence.
@@ -39,6 +57,10 @@ Drv::Drv(void)
 	mGetClockFunc = 0;
 }
 
+/**
+ * @details Calls the registered clock-gating callback `mClockFunc(en)` if non-null.
+ * @see Drv::setup_t::clockFunc
+ */
 void Drv::enableClock(bool en)
 {
 	// Invoke the platform-specific clock enable/disable callback if available.
@@ -46,6 +68,10 @@ void Drv::enableClock(bool en)
 		mClockFunc(en);
 }
 
+/**
+ * @details Calls the registered interrupt-control callback `mNvicFunc(en)` if non-null.
+ * @see Drv::setup_t::nvicFunc
+ */
 void Drv::enableInterrupt(bool en)
 {
 	// Invoke the platform-specific interrupt enable/disable callback if provided.
@@ -53,6 +79,10 @@ void Drv::enableInterrupt(bool en)
 		mNvicFunc(en);
 }
 
+/**
+ * @details Calls the registered peripheral reset callback `mResetFunc()` if non-null.
+ * @see Drv::setup_t::resetFunc
+ */
 void Drv::reset(void)
 {
 	// Reset the peripheral using the registered reset callback.
@@ -60,6 +90,11 @@ void Drv::reset(void)
 		mResetFunc();
 }
 
+/**
+ * @details Calls the registered frequency-query callback `mGetClockFunc()` if non-null;
+ *          returns 0 otherwise.
+ * @see Drv::setup_t::getClockFunc
+ */
 uint32_t Drv::getClockFrequency(void)
 {
 	// Query the current peripheral clock frequency if a callback is available.
@@ -70,6 +105,14 @@ uint32_t Drv::getClockFrequency(void)
 }
 
 #if defined(DMA_OCCUPANCY_ABLE)
+/**
+ * @details Iterates backwards from `DMA_COUNT - 1` down to `0`, invoking `check()` on each
+ *          DMA channel in `dmaChannelList` until a free channel is acquired. Yields the
+ *          calling thread between scan passes when all channels are busy.
+ * @see Drv::getIdleDma()
+ * @bug Declaration in `Drv.h` is guarded by `YSS__UART_RX_DMA`, whereas this definition is
+ *      guarded by `DMA_OCCUPANCY_ABLE`; mismatch between the two macros causes build/link errors.
+ */
 Dma* Drv::getOccupancyDma(void)
 {
 	// Search DMA channels from highest to lowest priority for an available channel.
@@ -80,10 +123,19 @@ Dma* Drv::getOccupancyDma(void)
 			if(dmaChannelList[ch]->check())
 				return dmaChannelList[ch];
 		}
+		// Relinquish CPU while waiting for any DMA channel to become free.
 		thread::yield();
 	}
 }
 
+/**
+ * @details Iterates forward from `0` up to `DMA_COUNT - 1`, invoking `check()` on each
+ *          DMA channel in `dmaChannelList` until an idle channel is acquired. Yields the
+ *          calling thread between scan passes when all channels are busy.
+ * @see Drv::getOccupancyDma()
+ * @bug Declaration in `Drv.h` is guarded by `YSS__UART_RX_DMA`, whereas this definition is
+ *      guarded by `DMA_OCCUPANCY_ABLE`; mismatch between the two macros causes build/link errors.
+ */
 Dma* Drv::getIdleDma(void)
 {
 	// Search DMA channels from lowest to highest index to find the first idle channel.
@@ -94,6 +146,7 @@ Dma* Drv::getIdleDma(void)
 			if(dmaChannelList[ch]->check())
 				return dmaChannelList[ch];
 		}
+		// Relinquish CPU while waiting for any DMA channel to become free.
 		thread::yield();
 	}
 }

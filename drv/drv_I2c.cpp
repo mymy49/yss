@@ -13,9 +13,13 @@
 
 /**
  * @file drv_I2c.cpp
- * @brief Generic I2C (Inter-Integrated Circuit) driver source file.
+ * @details Implementation of the generic `I2c` base driver constructor.
  */
 
+/**
+ * @details Forwards `drvSetup` directly to the `Drv` base class constructor.
+ * @see Drv::Drv(const setup_t &)
+ */
 I2c::I2c(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {
 }

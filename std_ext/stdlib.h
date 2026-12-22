@@ -14,25 +14,20 @@
 /**
  * @file stdlib.h
  * @brief Extended standard library utilities for the YSS framework.
- *
- * @details
- * This file defines helper and utility functions extending standard library
- * functions, such as fast hexadecimal conversion helpers.
+ * @author Yoon-Ki Hong
+ * @note Defines helper functions extending the standard C library, such as hexadecimal
+ *       ASCII string conversion.
  */
 
 extern "C"
 {
 	/**
 	 * @brief Converts a hexadecimal ASCII string to a 32-bit unsigned integer.
-	 *
-	 * @details
-	 * Parses a null-terminated hex string of up to 8 characters and converts it into its
-	 * corresponding 32-bit unsigned integer value. If an invalid hex character is
-	 * encountered, or if the string is empty or longer than 8 characters, the function
-	 * returns 0.
-	 *
 	 * @param[in] src Pointer to the null-terminated ASCII hexadecimal string to convert.
-	 * @return uint32_t The converted 32-bit unsigned integer, or 0 if conversion fails.
+	 * @return The converted 32-bit unsigned integer, or 0 if conversion fails.
+	 * @pre @p src must point to a valid null-terminated string of 1 to 8 hexadecimal digits.
+	 * @note Returns 0 if the string is empty, exceeds 8 characters, or contains an invalid character.
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t atox(const char *src);
 }

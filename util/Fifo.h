@@ -12,16 +12,23 @@
 #include <stdint.h>
 
 /**
+ * @file Fifo.h
+ * @brief Circular FIFO byte buffer class with mutex synchronization and zero-copy linear access.
+ * @author Yoon-Ki Hong
+ */
+
+/**
  * @class Fifo
  * @brief A circular First-In-First-Out (FIFO) byte buffer class with built-in mutex support.
- *        This class provides an efficient ring buffer implementation for asynchronous data
- *        transfers between interrupt service routines (ISRs), DMA channels, and application threads.
- *        It inherits from Mutex so callers can synchronize concurrent access when needed, and
- *        supports both single-byte/block push-pop operations as well as zero-copy buffer
- *        access via getStoredBuffer(), getStoredBufferSize(), getStoredLinearBufferSize(),
- *        and releaseStoredBuffer().
- *        Internally, it allocates (size + 1) bytes to distinguish between full and empty states
- *        without requiring an extra counter variable.
+ * @author Yoon-Ki Hong
+ * @note
+ * Provides an efficient ring buffer implementation for asynchronous data transfers between
+ * interrupt service routines (ISRs), DMA channels, and application threads. Inherits from
+ * `Mutex` (`<yss/Mutex.h>`) so callers can synchronize concurrent access when needed, and
+ * supports both single-byte/block push-pop operations as well as zero-copy buffer access via
+ * `getStoredBuffer()`, `getStoredBufferSize()`, `getStoredLinearBufferSize()`, and
+ * `releaseStoredBuffer()`. Internally allocates `(size + 1)` bytes (or `size + 64` on
+ * Cortex-A35) to distinguish full from empty states without a separate counter.
  *
  * @code
  * #include <stdio.h>

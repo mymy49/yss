@@ -7,33 +7,8 @@
 
 /**
  * @file Exti.h
- * @brief External Interrupt (EXTI) Driver Class header file.
- *
- * ### Initialization Flow
- * 1. Initialize the Gpio pin as an input using `Gpio::setAsInput()`.
- * 2. Map the Gpio pin to the corresponding EXTI line and register a callback handler or a scheduler trigger event using `add()`.
- * 3. Temporarily enable or disable the EXTI line using `enable()`.
- *
- * ### Initialization Example
- * @code
- * // Callback function to execute on interrupt
- * void onExtiPin5Interrupt(void)
- * {
- *     // Handle external interrupt (falling edge of PA5)
- * }
- * 
- * // 1. Set pin to input
- * gpioA.setAsInput(5);
- * 
- * // 2. Register callback function for Falling edge trigger
- * exti.add(gpioA, 5, Exti::FALLING, onExtiPin5Interrupt);
- * 
- * // 3. Enable the interrupt line
- * exti.enable(5, true);
- * @endcode
- *
- * ### Callback Restrictions
- * - Standard callback function pointers are executed in the ISR context. Make sure no scheduler-blocking functions are called.
+ * @brief External Interrupt (EXTI) driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_EXTI__H_
@@ -62,17 +37,36 @@
 #include <yss/scheduler.h>
 
 /**
- * @brief External Interrupt (EXTI) Driver Class.
- * 
- * Provides APIs for configuring and handling external interrupts (EXTI).
- * This class inherits from Drv and handles mapping GPIO pins to EXTI lines,
- * setting trigger modes, enabling/disabling EXTI lines, and registering ISR callbacks.
+ * @class Exti
+ * @brief External Interrupt (EXTI) controller driver class.
+ *
+ * Inherits from `Drv` and maps GPIO input pins to hardware EXTI lines, configuring
+ * rising/falling edge triggers, dynamic line enable/disable control, and dispatching
+ * either direct ISR callback functions or yss OS scheduler triggers (`triggerId_t`).
+ *
+ * ### Usage Example
+ * @code
+ * void onExtiPin5Interrupt(void)
+ * {
+ *     // Handle falling edge interrupt on PA5 (ISR context)
+ * }
+ *
+ * gpioA.setAsInput(5);
+ * exti.add(gpioA, 5, Exti::FALLING, onExtiPin5Interrupt);
+ * exti.enable(5, true);
+ * @endcode
+ *
+ * @warning Standard callback functions registered with `add(..., void (*func)(void))`
+ *          execute in ISR context and must not call blocking or context-switching APIs.
+ *          Use the `triggerId_t` overload when thread-level handling is required.
+ * @author Yoon-Ki Hong
  */
 class Exti : public Drv
 {
 public:
 	/**
-	 * @brief Trigger edge mode configuration.
+	 * @enum mode_t
+	 * @brief Edge trigger mode bitmask options for EXTI lines.
 	 */
 	typedef enum
 	{
@@ -81,87 +75,71 @@ public:
 	}mode_t;
 
 	/**
-	 * @brief GPIO Port definitions.
+	 * @brief Symbolic GPIO port indices used when mapping pins to EXTI lines.
 	 */
 	enum
 	{
-		PORTA = 0,
-		PORTB,
-		PORTC,
-		PORTD,
-		PORTE,
-		PORTF,
-		PORTG,
-		PORTH,
-		PORTI,
-		PORTJ,
-		PORTK,
+		PORTA = 0, ///< GPIO Port A
+		PORTB,     ///< GPIO Port B
+		PORTC,     ///< GPIO Port C
+		PORTD,     ///< GPIO Port D
+		PORTE,     ///< GPIO Port E
+		PORTF,     ///< GPIO Port F
+		PORTG,     ///< GPIO Port G
+		PORTH,     ///< GPIO Port H
+		PORTI,     ///< GPIO Port I
+		PORTJ,     ///< GPIO Port J
+		PORTK,     ///< GPIO Port K
 	};
 
 	/**
-	 * @brief Construct a new Exti object.
-	 * 
-	 * @param clockFunc Function pointer to enable/disable the peripheral clock.
-	 * @param nvicFunc Function pointer to enable/disable the NVIC interrupt.
+	 * @brief Constructs a new Exti driver instance.
+	 * @param[in] clockFunc Callback to enable or disable the peripheral clock.
+	 * @param[in] nvicFunc Callback to enable or disable the NVIC interrupt.
 	 */
 	Exti(void (*clockFunc)(bool en), void (*nvicFunc)(bool en));
 
 	/**
-	 * @brief Add and configure an external interrupt callback.
-	 * 
-	 * Maps a GPIO pin to an EXTI line and registers a standard callback function.
-	 * Note that the EXTI is not enabled automatically upon calling add().
-	 * Use enable() to activate the interrupt line.
-	 * 
-	 * @param gpio Reference to the GPIO port object.
-	 * @param pin The GPIO pin number (0-15).
-	 * @param mode The trigger edge mode (RISING, FALLING, etc.).
-	 * @param func Pointer to the callback function to be executed on interrupt.
-	 * @return error_t Error code indicating success or failure.
+	 * @brief Maps a GPIO pin to an EXTI line and registers an ISR callback function.
+	 * @param[in] gpio Reference to the source GPIO port object.
+	 * @param[in] pin GPIO pin number (0–15).
+	 * @param[in] mode Trigger edge mode (`RISING`, `FALLING`, or bitwise combination).
+	 * @param[in] func Pointer to the ISR callback function invoked on interrupt.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @note The EXTI line is not enabled automatically by `add()`; call `enable()` to activate it.
 	 */
 	error_t add(Gpio &gpio, uint8_t pin, mode_t mode, void (*func)(void));
 
 	/**
-	 * @brief Add and configure an external interrupt that triggers a scheduler event.
-	 * 
-	 * Maps a GPIO pin to an EXTI line and registers a scheduler trigger ID.
-	 * Note that the EXTI is not enabled automatically upon calling add().
-	 * Use enable() to activate the interrupt line.
-	 * 
-	 * @param gpio Reference to the GPIO port object.
-	 * @param pin The GPIO pin number (0-15).
-	 * @param mode The trigger edge mode (RISING, FALLING, etc.).
-	 * @param trigger The scheduler trigger ID to trigger.
-	 * @return error_t Error code indicating success or failure.
+	 * @brief Maps a GPIO pin to an EXTI line and binds it to a scheduler trigger ID.
+	 * @param[in] gpio Reference to the source GPIO port object.
+	 * @param[in] pin GPIO pin number (0–15).
+	 * @param[in] mode Trigger edge mode (`RISING`, `FALLING`, or bitwise combination).
+	 * @param[in] trigger Scheduler trigger ID to activate when the edge occurs.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @note The EXTI line is not enabled automatically by `add()`; call `enable()` to activate it.
 	 */
 	error_t add(Gpio &gpio, uint8_t pin, mode_t mode, triggerId_t trigger);
 	
 	/**
-	 * @brief Temporarily enable or disable the external interrupt line.
-	 * 
-	 * When calling add(), the EXTI line is not enabled by default.
-	 * Use this function to enable or disable the interrupt dynamically.
-	 * 
-	 * @param pin The pin number representing the EXTI line.
-	 * @param enable Set to true to enable the interrupt, or false to disable it.
+	 * @brief Dynamically enables or disables an external interrupt line.
+	 * @param[in] pin Pin number corresponding to the EXTI line.
+	 * @param[in] enable True to enable the interrupt line, false to mask it (default: true).
 	 */
 	void enable(uint8_t pin, bool enable = true);
 
 	/**
-	 * @brief Interrupt service routine (ISR) entry handler.
-	 * 
-	 * This handler processes the EXTI line event and executes the registered callback.
-	 * It should be called from the actual hardware ISR vector.
-	 * 
-	 * @param num The EXTI line number to process.
+	 * @brief Interrupt service routine entry handler for a specific EXTI line.
+	 * @param[in] num EXTI line number to service.
+	 * @warning System function — called from the hardware EXTI interrupt vector only.
 	 */
 	void isr(int32_t  num);
 private:
-	void (*mIsr[EXTI_COUNT])(void); ///< Array of callback function pointers for EXTI lines.
+	void (*mIsr[EXTI_COUNT])(void); ///< Registered ISR callback pointers per EXTI line.
 
-	bool mTriggerFlag[EXTI_COUNT]; ///< Flag array indicating if a scheduler trigger is registered.
+	bool mTriggerFlag[EXTI_COUNT]; ///< Flags indicating whether each EXTI line dispatches a scheduler trigger.
 
-	int32_t  mTriggerNum[EXTI_COUNT]; ///< Array of scheduler trigger IDs for EXTI lines.
+	int32_t  mTriggerNum[EXTI_COUNT]; ///< Registered scheduler trigger IDs per EXTI line.
 };
 
 #endif

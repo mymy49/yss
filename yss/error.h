@@ -12,11 +12,14 @@
 
 /**
  * @file error.h
- * @brief Error code enum definitions used across the yss OS framework.
+ * @brief Unified error code enumeration used across the YSS OS framework.
+ * @author Yoon-Ki Hong
  */
 
 /**
- * @brief Unified error code enumeration.
+ * @enum error_t
+ * @brief Unified status and error codes returned by YSS OS drivers and middleware APIs.
+ * @author Yoon-Ki Hong
  */
 enum error_t
 {
@@ -68,9 +71,9 @@ enum error_t
 	DATA_LENGTH_ERROR,              ///< Length of data is incorrect.
 	DATA_LIMIT_ERROR,               ///< Data limits exceeded.
 	ACCESS_ERROR,                   ///< Access denied or permission error.
-	DIVIDE_BY_ZERO,
-	FUNCTION_CODE_EMPTY,
-	WRONG_INPUT_RANGE,
+	DIVIDE_BY_ZERO,                 ///< Division by zero attempted.
+	FUNCTION_CODE_EMPTY,            ///< Required callback or function code is empty.
+	WRONG_INPUT_RANGE,              ///< Input value falls outside the valid range.
 	DATA_ERROR,                     ///< Data transfer or data error token received from device.
 	WRONG_DIRECTION,                ///< Transfer direction does not match the configured peripheral mode.
 
@@ -114,7 +117,7 @@ enum error_t
 	PLL_NOT_READY,                  ///< PLL not ready.
 	CLK_SRC_NOT_ABLE,               ///< Clock source not applicable.
 	SYSCLK_WAS_NOT_CHANGED,         ///< System clock frequency failed to change.
-	CLK_SRC_NOT_READY,
+	CLK_SRC_NOT_READY,              ///< Selected clock source is not ready or failed to stabilize.
 
 	// CAN Communication Errors
 	SLEEP_ACK_INTERRUPT,            ///< Sleep mode acknowledgment interrupt occurred.
@@ -122,11 +125,11 @@ enum error_t
 	ERROR_INTERRUP,                 ///< CAN error interrupt occurred.
 
 	// GPIO Errors
-	INVALID_PIN_INDEX,         ///< Pin index is out of bounds.
-	INVALID_ALT_FUNC,
-	INVALID_ALT_FUNC_OUTPUT_TYPE,
+	INVALID_PIN_INDEX,              ///< Pin index is out of bounds.
+	INVALID_ALT_FUNC,               ///< Alternate function selection is invalid for this pin.
+	INVALID_ALT_FUNC_OUTPUT_TYPE,   ///< Output type is invalid for the selected alternate function.
 	THIS_PIN_DO_NOT_HAVE_GPIO_OUTPUT, ///< Pin does not support GPIO output function.
-	UNSUPPORTED_GPIO_PORT,			
+	UNSUPPORTED_GPIO_PORT,          ///< Requested GPIO port is not supported on this MCU.
 
 	// Flash Memory Errors
 	LOCK_MODE,                      ///< FMC lock mode error.

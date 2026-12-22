@@ -7,28 +7,14 @@
 
 /**
  * @file Usart.h
- * @brief Universal Synchronous Asynchronous Receiver Transmitter (USART) driver class header file.
- *
- * @details
- * This file defines the `Usart` driver class which extends the `Uart` driver class
- * with synchronous clock output (SCK) support. In USART mode, the peripheral can
- * generate a clock signal on the SCK pin synchronized to the transmitted data,
- * allowing communication with synchronous slave devices such as certain sensors,
- * external ADCs, or SPI-compatible devices without requiring a separate SPI instance.
- *
- * ### Initialization Flow
- * 1. Configure the GPIO pins (TX, RX, and optionally SCK) as alternative functions
- *    using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Initialize the USART using `initialize()` (inherited from `Uart`).
- * 4. Enable the peripheral interrupts using `__enableInterrupt()`.
- * 5. Optionally enable the SCK output using `enableSck()`.
+ * @brief Universal Synchronous/Asynchronous Receiver/Transmitter (USART) driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_DRV_USART__H_
 #define YSS_DRV_USART__H_
 
-#include "Uart.h" ///< Parent Uart driver class providing all asynchronous UART functionality
+#include "Uart.h" ///< Parent Uart driver class providing asynchronous UART functionality
 
 #if defined(YSS_DRV_UART_UNSUPPORTED)
 
@@ -38,44 +24,47 @@
 
 /**
  * @class Usart
- * @brief Driver class for the USART peripheral interface.
+ * @brief Driver class extending `Uart` with synchronous clock output (SCK) support.
  *
- * @details
- * Extends the `Uart` class with synchronous clock output support.
- * All standard UART operations (initialize, send, receive, getRxByte, etc.)
- * are inherited from `Uart`. The only USART-specific addition is
- * `enableSck()`, which enables or disables the synchronized clock output
- * on the SCK pin.
+ * Inherits all asynchronous serial communication APIs (`initialize()`, `transmit()`,
+ * `getRxByte()`, `waitUntilReceive()`, etc.) from `Uart` and adds `enableSck()` to drive
+ * a synchronized master clock on the USART SCK pin for synchronous slave peripherals.
  *
- * When SCK output is enabled, the USART transmits data in synchronous
- * master mode. Only use this when the remote device expects a synchronized
- * clock rather than a standard UART framing.
+ * @note Enable SCK output only when communicating with a synchronous receiver expecting
+ *       a bit clock alongside transmitted data.
+ * @author Yoon-Ki Hong
  */
 class Usart : public Uart
 {
 public:
 	/**
-	 * @brief Enables or disables the USART clock output (SCK) pin.
-	 * 
-	 * @param[in] en If true, enables SCK clock output. If false, disables it.
+	 * @brief Enables or disables the USART synchronous clock output (SCK) pin.
+	 * @param[in] en True to enable SCK clock output, false to disable it (default: true).
 	 */
 	void enableSck(bool en = true);
 
 	// The following are internal functions and do not need to be called by the user application.
+
+	/**
+	 * @brief Constructs a Usart driver instance.
+	 * @param[in] drvConfig Base `Drv` hardware setup configuration.
+	 * @param[in] config UART/USART peripheral setup configuration.
+	 */
 	Usart(const Drv::setup_t drvConfig, const Uart::setup_t config);
 };
 
 #endif
 
 // Initialization guide:
-//		- Use Gpio::setAsAltFunc() to configure target pins for USART function.
+//		- Use Gpio::setAsAltFunc() to configure target pins (TX, RX, SCK) for USART function.
 //		- Supply clock to the peripheral using enableClock().
 //		- Call initialize() to configure the receive buffer and baud rate, and enable the device.
-//		- Enable USART interrupts using __enableInterrupt().
+//		- Enable USART interrupts using enableInterrupt().
+//		- Call enableSck() if synchronous clock output is required.
 
 // Transmit guide:
 //		- Call lock() to prevent concurrent access from other threads.
-//		- Call send() to transmit one or multiple bytes.
+//		- Call transmit() to transmit one or multiple bytes.
 //		- Call unlock() to release ownership.
 
 // Receive guide (using getRxByte()):

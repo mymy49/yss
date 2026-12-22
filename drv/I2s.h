@@ -13,103 +13,101 @@
 
 /**
  * @file I2s.h
- * @brief Inter-IC Sound (I2S) driver class header file.
- *
- * ### Initialization Flow
- * 1. Configure the GPIO pins related to the I2S peripheral (MCK, CK, SD, WS) as alternative functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Define the configuration struct (mode, dataBit, channel length, standard, sampleRate, master clock output enable) using `config_t`.
- * 4. Initialize the I2S peripheral using `initialize()`.
- * 5. Enable the peripheral interrupts using `__enableInterrupt()`.
- *
- * ### Initialization Example
- * @code
- * // Configure target pins for I2S function
- * gpioC.setAsAltFunc(7, Gpio::PC7_I2S3_MCK);
- * gpioC.setAsAltFunc(10, Gpio::PC10_I2S3_CK);
- * gpioC.setAsAltFunc(12, Gpio::PC12_I2S3_SD);
- * gpioA.setAsAltFunc(4, Gpio::PA4_I2S3_WS);
- * 
- * i2s3.enableClock(); // Supply clock
- * 
- * // Configure I2S parameters (Master transmitter, 16-bit, Philips standard, 48 kHz sample rate)
- * I2s::config_t i2sConfig = {
- *     I2s::MODE_MAIN_TX,  // mode
- *     I2s::BIT_16BIT,     // dataBit
- *     I2s::CHLEN_16BIT,   // chlen
- *     I2s::STD_PHILIPS,   // std
- *     48000,              // sampleRate
- *     true                // mckoe (Master clock output enable)
- * };
- * 
- * i2s3.initialize(i2sConfig);
- * i2s3.__enableInterrupt(); // Enable interrupts
- * @endcode
- *
- * ### Continuous Circular DMA Transmission
- * - The driver supports streaming data continuously using circular DMA buffers.
- * - Call `transferAsCircularMode()` to start continuous circular DMA transmissions.
- * - Call `releaseBuffer()` to advance the write pointer inside the ring buffer once processing is complete.
+ * @brief Inter-IC Sound (I2S) audio base driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class I2s
- * @brief Driver class for the I2S (Inter-IC Sound) audio interface.
- * 
- * @details
- * This driver class handles I2S audio interface peripherals.
- * On some MCUs (such as STM32), SPI and I2S peripherals share the same hardware registers, 
- * so peripherals with the same instance number cannot be used simultaneously.
+ * @brief Abstract base driver class for hardware I2S (Inter-IC Sound) audio peripherals.
+ *
+ * Inherits from `Drv` and defines the portable interface for configuring digital audio
+ * framing (Philips I2S, MSB/LSB-justified, PCM, DSP), master/slave TX/RX modes, word width,
+ * and continuous circular DMA audio streaming.
+ *
+ * ### Initialization & Streaming Flow
+ * 1. Configure I2S GPIO pins (MCK, CK, SD, WS) as alternate functions via `Gpio::setAsAltFunc()`.
+ * 2. Supply clock to the I2S peripheral via `enableClock()`.
+ * 3. Configure operating mode, word width, protocol standard, and sample rate via `initialize()`.
+ * 4. Enable peripheral interrupts via `enableInterrupt()`.
+ * 5. Start circular DMA streaming via `transfer()`, poll `getTxCount()` / `getRxCount()`,
+ *    access active segments via `getCurrentBuffer()`, and advance the ring pointer via `releaseBuffer()`.
+ *
+ * ### Initialization Example
+ * @code
+ * gpioC.setAsAltFunc(7, Gpio::PC7_I2S3_MCK);
+ * gpioC.setAsAltFunc(10, Gpio::PC10_I2S3_CK);
+ * gpioC.setAsAltFunc(12, Gpio::PC12_I2S3_SD);
+ * gpioA.setAsAltFunc(4, Gpio::PA4_I2S3_WS);
+ *
+ * i2s3.enableClock();
+ * const I2s::config_t i2sConfig = {
+ *     I2s::MODE_MAIN_TX,
+ *     I2s::WORD_WIDTH_16BIT,
+ *     I2s::STD_I2S_PHILIPS,
+ *     48000
+ * };
+ * i2s3.initialize(i2sConfig);
+ * i2s3.enableInterrupt();
+ * @endcode
+ *
+ * @warning On some MCUs (such as STM32), SPI and I2S share the same hardware instance
+ *          and cannot be operated simultaneously on the same peripheral number.
+ * @author Yoon-Ki Hong
  */
 class I2s : public Drv
 {
 public:
 	/**
-	 * @brief Enumeration for I2S operating modes.
+	 * @enum mode_t
+	 * @brief Operating modes for the I2S interface.
 	 */
 	typedef enum
 	{
-		MODE_NOT_INITIALIZED = 0, ///< Peripheral is not initialized
-		MODE_MAIN_TX,             ///< Transmitter Master mode
-		MODE_MAIN_RX,             ///< Receiver Master mode
-		MODE_SUB_TX,              ///< Transmitter Slave mode
-		MODE_SUB_RX               ///< Receiver Slave mode
+		MODE_NOT_INITIALIZED = 0, ///< Peripheral has not been initialized
+		MODE_MAIN_TX,             ///< Master Transmitter mode
+		MODE_MAIN_RX,             ///< Master Receiver mode
+		MODE_SUB_TX,              ///< Slave Transmitter mode
+		MODE_SUB_RX               ///< Slave Receiver mode
 	}mode_t;
 
 	/**
-	 * @brief Enumeration for data word width.
+	 * @enum wordWidth_t
+	 * @brief Audio sample data word widths supported by I2S peripherals.
 	 */
 	typedef enum
 	{
-		WORD_WIDTH_8BIT = 0,  ///< 8-bit word width
-		WORD_WIDTH_16BIT,     ///< 16-bit word width
-		WORD_WIDTH_18BIT,     ///< 18-bit word width
-		WORD_WIDTH_20BIT,     ///< 20-bit word width
-		WORD_WIDTH_24BIT,     ///< 24-bit word width
-		WORD_WIDTH_32BIT      ///< 32-bit word width
+		WORD_WIDTH_8BIT = 0,  ///< 8-bit sample word
+		WORD_WIDTH_16BIT,     ///< 16-bit sample word
+		WORD_WIDTH_18BIT,     ///< 18-bit sample word
+		WORD_WIDTH_20BIT,     ///< 20-bit sample word
+		WORD_WIDTH_24BIT,     ///< 24-bit sample word
+		WORD_WIDTH_32BIT      ///< 32-bit sample word
 	}wordWidth_t;
 	
 	/**
-	 * @brief Enumeration for channel length (number of bits per channel frame).
+	 * @enum chlen_t
+	 * @brief Audio channel slot length (bits per channel frame).
 	 */
 	typedef enum
 	{
-		CHLEN_16BIT = 0, ///< 16-bit channel length
-		CHLEN_32BIT,     ///< 32-bit channel length
+		CHLEN_16BIT = 0, ///< 16-bit channel slot length
+		CHLEN_32BIT,     ///< 32-bit channel slot length
 	}chlen_t;
 
 	/**
-	 * @brief Enumeration for standard audio protocols.
+	 * @enum std_t
+	 * @brief Serial audio framing standards supported by I2S peripherals.
 	 */
 	typedef enum
 	{
-		STD_I2S_PHILIPS = 0,  ///< I2S Philips standard
-		STD_MSB_JUSTIFIED,    ///< MSB Justified standard
-		STD_LSB_JUSTIFIED,    ///< LSB Justified standard
+		STD_I2S_PHILIPS = 0,  ///< Philips I2S standard
+		STD_MSB_JUSTIFIED,    ///< MSB-justified (Left-justified) standard
+		STD_LSB_JUSTIFIED,    ///< LSB-justified (Right-justified) standard
 		STD_PCM,              ///< PCM standard
 		STD_PCM_MODE_A,       ///< PCM Mode A
 		STD_PCM_MODE_B,       ///< PCM Mode B
-		STD_DSP               ///< DSP standard
+		STD_DSP               ///< DSP mode
 	}std_t;
 
 	/**
@@ -118,136 +116,113 @@ public:
 	 */
 	typedef struct
 	{
-		mode_t mode;             ///< I2S operating mode.
-		wordWidth_t wordWidth;   ///< Data word width.
-		std_t std;               ///< Audio protocol standard.
-		int32_t sampleRate;      ///< Target sample rate in Hz.
+		mode_t mode;             ///< I2S operating mode (master/slave, TX/RX).
+		wordWidth_t wordWidth;   ///< Audio sample data word width.
+		std_t std;               ///< Serial audio protocol standard.
+		int32_t sampleRate;      ///< Target audio sample rate in Hz.
 	}config_t;
 	
 	/**
-	 * @brief Initializes the I2S peripheral.
-	 * @details The target sample rate clock is calculated dynamically but absolute accuracy is not guaranteed.
-	 *          After initialization, call getLrclkFrequency() or getMclkFrequency() to check the actual frequencies.
-	 * 
-	 * @param[in] config Reference to I2S configuration parameters.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Initializes the I2S peripheral with the requested audio configuration.
+	 * @param[in] config Reference to the I2S configuration parameters.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @note The resulting LRCLK/MCLK frequencies depend on available clock dividers;
+	 *       query `getLrclkFrequency()` and `getMclkFrequency()` to inspect actual rates.
 	 */
 	virtual error_t initialize(const config_t &config) = 0;
 	
 	/**
-	 * @brief Gets the actual LRCLK frequency of the I2S interface.
-	 * 
-	 * @return uint32_t Frequency in Hz.
+	 * @brief Gets the actual configured LRCLK (word select / sample rate) frequency.
+	 * @return Actual LRCLK frequency in Hz.
 	 */
 	virtual uint32_t getLrclkFrequency(void) = 0;
 	
 	/**
-	 * @brief Gets the actual MCLK frequency of the I2S interface.
-	 * 
-	 * @return uint32_t Frequency in Hz.
+	 * @brief Gets the actual configured MCLK (master clock) output frequency.
+	 * @return Actual MCLK frequency in Hz.
 	 */
 	virtual uint32_t getMclkFrequency(void) = 0;
 	
 	/**
-	 * @brief Starts transmitting/receiving a data buffer using DMA as a circular ring buffer.
-	 * @details Once transmission reaches the end of the buffer, it wraps around to the beginning.
-	 *          This process continues until stop() is called. The user should check getTxCount() or getRxCount()
-	 *          to determine how many words have been processed, and refill or process the buffer.
-	 * 
-	 * @param[in] src Pointer to the data buffer.
-	 * @param[in] count The buffer depth in terms of audio data frames (maximum 65535).
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @brief Starts continuous circular DMA transmission or reception on the given ring buffer.
+	 * @param[in] src Pointer to the circular DMA audio buffer.
+	 * @param[in] count Number of audio frames in the circular buffer (maximum 65535).
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @note DMA wraps continuously until `stop()` is called. Poll `getTxCount()` or `getRxCount()`
+	 *       and advance the application pointer using `releaseBuffer()`.
 	 */
 	virtual error_t transfer(void *src, uint16_t count) = 0;
 	
 	/**
-	 * @brief Stops DMA-based data transfer.
+	 * @brief Stops active circular DMA audio transfer.
 	 */
 	virtual void stop(void) = 0;
 	
 	/**
-	 * @brief Gets the accumulated count of words sent out of the ring buffer.
-	 * @details Valid only when the mode is MODE_MAIN_TX or MODE_SUB_TX.
-	 * 
-	 * @return uint32_t Word count sent.
+	 * @brief Gets the number of transmitted words/frames available to refill in the TX ring buffer.
+	 * @return Number of words sent since the last `releaseBuffer()` call.
+	 * @pre Peripheral must be initialized in `MODE_MAIN_TX` or `MODE_SUB_TX`.
 	 */
 	virtual uint32_t getTxCount(void) = 0;
 	
 	/**
-	 * @brief Gets the accumulated count of words received into the ring buffer.
-	 * @details Valid only when the mode is MODE_MAIN_RX or MODE_SUB_RX.
-	 * 
-	 * @return uint32_t Word count received.
+	 * @brief Gets the number of received words/frames available to consume in the RX ring buffer.
+	 * @return Number of words received since the last `releaseBuffer()` call.
+	 * @pre Peripheral must be initialized in `MODE_MAIN_RX` or `MODE_SUB_RX`.
 	 */
 	virtual uint32_t getRxCount(void) = 0;
 	
 	/**
-	 * @brief Gets the pointer to the next section of the ring buffer to write/read.
-	 * 
-	 * @return void* Pointer to the current active buffer index.
+	 * @brief Gets a pointer to the current application read/write position in the circular buffer.
+	 * @return Pointer to the next unread (RX) or refillable (TX) buffer slot.
 	 */
 	virtual void* getCurrentBuffer(void) = 0;
 	
 	/**
-	 * @brief Advances the ring buffer's current write/read pointer.
-	 * 
-	 * @param[in] count Number of frames/words written or read by the application.
+	 * @brief Advances the application read/write pointer in the circular buffer.
+	 * @param[in] count Number of frames/words consumed (RX) or filled (TX).
 	 */
 	virtual void releaseBuffer(int32_t count) = 0;
 
 	/**
-	 * @brief Gets the size of one complete audio channel frame in bytes.
-	 *
-	 * @details
-	 * Returns the byte size of a single audio sample frame based on the
-	 * configured channel length (`chlen_t`). For example, a stereo 16-bit
-	 * frame (CHLEN_32BIT) returns 4 bytes (2 channels × 2 bytes each).
-	 * This value is useful for calculating DMA transfer sizes.
-	 *
-	 * @return uint32_t Size of one audio channel frame in bytes.
+	 * @brief Gets the byte size of one audio sample word/frame configured on this interface.
+	 * @return Size of one sample frame in bytes (cached in `mDataSize`).
+	 * @pre `initialize()` must have been called to populate `mDataSize`.
 	 */
 	uint32_t getChannelFrameSize(void);
 
 	/**
-	 * @brief Gets the configured data word width of the I2S interface.
-	 *
-	 * @details
-	 * Returns the data word width that was set during `initialize()`.
-	 * This is useful for downstream audio processing code that needs
-	 * to know the bit depth of the audio samples.
-	 *
-	 * @return wordWidth_t The configured word width enumeration value.
+	 * @brief Gets the configured audio sample word width.
+	 * @return Configured `wordWidth_t` value.
 	 */
 	virtual wordWidth_t getWordWidth(void) = 0;
 
 	/**
-	 * @brief Gets the configured I2S audio protocol standard.
-	 *
-	 * @details
-	 * Returns the audio framing standard (e.g. Philips I2S, MSB-justified,
-	 * PCM) that was configured during `initialize()`. This is useful for
-	 * connected audio codec driver code that needs to verify the protocol
-	 * configuration matches its own setup.
-	 *
-	 * @return std_t The configured I2S standard enumeration value.
+	 * @brief Gets the configured serial audio framing standard.
+	 * @return Configured `std_t` protocol standard.
 	 */
 	virtual std_t getI2sStandard(void) = 0;
 	
 	// The following are internal functions and do not need to be called by the user application.
+
+	/**
+	 * @brief Constructs an I2s base driver instance.
+	 * @param[in] drvSetup Base `Drv` hardware setup configuration.
+	 */
 	I2s(const Drv::setup_t drvSetup);
 
 protected :
 	mode_t mMode;                              ///< Current I2S operating mode (master/slave, TX/RX).
-	Dma *mCurrentDma;                          ///< Pointer to the DMA channel currently used for circular transfer.
-	int32_t mLastTransferIndex;                ///< DMA transfer index at the time of the last `getTxCount()`/`getRxCount()` call.
-	int32_t mTransferBufferSize;               ///< Total size of the circular transfer buffer in audio frames.
-	int32_t mLastCheckCount;                   ///< Snapshot count used to compute delta frames processed since last check.
-	uint8_t *mDataBuffer;                      ///< Pointer to the circular data buffer used for DMA transfer.
-	uint8_t mDataSize;                         ///< Byte size of a single audio sample word (derived from word width).
+	Dma *mCurrentDma;                          ///< Pointer to the DMA channel used for circular transfer.
+	int32_t mLastTransferIndex;                ///< DMA transfer index recorded at the last count check.
+	int32_t mTransferBufferSize;               ///< Total capacity of the circular transfer buffer in frames.
+	int32_t mLastCheckCount;                   ///< Snapshot count used to compute delta frames processed.
+	uint8_t *mDataBuffer;                      ///< Pointer to the circular DMA audio buffer.
+	uint8_t mDataSize;                         ///< Byte size of a single audio sample word/frame.
 };
 
 /*
-	// The following is an example configuration for the STM32F407 MCU.
+	// Example configuration for an STM32F407 target:
 
 	gpioC.setAsAltFunc(7, Gpio::PC7_I2S3_MCK);
 	gpioC.setAsAltFunc(10, Gpio::PC10_I2S3_CK);
@@ -256,17 +231,15 @@ protected :
 
 	I2s::config_t i2s3Config = 
 	{
-		I2s::MODE_MAIN_TX,	//mode_t mode;
-		I2s::BIT_16BIT,		//dataBit_t dataBit;
-		I2s::CHLEN_16BIT,	//chlen_t chlen;
-		I2s::STD_PHILIPS,	//std_t std;
-		48000,				//int32_t sampleRate;
-		true				//bool mckoe;
+		I2s::MODE_MAIN_TX,
+		I2s::WORD_WIDTH_16BIT,
+		I2s::STD_I2S_PHILIPS,
+		48000
 	};
 
 	i2s3.enableClock();
 	i2s3.initialize(i2s3Config);
-	i2s3.__enableInterrupt();
+	i2s3.enableInterrupt();
 */
 
 #endif

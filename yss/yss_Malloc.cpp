@@ -5,14 +5,7 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
-/**
- * @file yss_Malloc.cpp
- * @brief Common heap memory allocation and management algorithms.
- *
- * @details
- * Implements low-level cluster-based allocation (`malloc`) and deallocation (`free`)
- * functions used by specific heap instances (e.g. c_heap, l_heap, h_heap).
- */
+// Common cluster-bitmap heap allocation and deallocation implementation.
 
 #include <config.h>
 #include <yss/malloc.h>
@@ -20,11 +13,16 @@
 namespace Malloc
 {
 /**
- * @brief Allocates a block of memory from a MallocSet heap.
- *
- * @param[in,out] obj Reference to the MallocSet heap configuration.
- * @param[in] size Size of the memory block to allocate in bytes.
- * @return void* Pointer to the allocated memory block, or nullptr if allocation fails.
+ * @details Allocates a contiguous run of clusters from @p obj large enough to cover @p size bytes:
+ *          1. Rounds @p size up to `needNumOfCluster` clusters.
+ *          2. Finds a free entry in `obj.table` (`addr == nullptr`).
+ *          3. Scans the 32-bit word bitmap `obj.cluster` (inverting each word so free clusters
+ *             appear as 1-bits and skipping fully occupied 32-cluster words) until a contiguous
+ *             run of `needNumOfCluster` free bits is located.
+ *          4. Computes the byte address and verifies it stays within `obj.endOfHeapAddr`.
+ *          5. Marks all reserved cluster bits as 1 (in bulk 32-bit words where aligned) and
+ *             records the allocation in `obj.table`.
+ * @see Malloc::free(), yss/malloc.h
  */
 void *malloc(MallocSet &obj, uint32_t size)
 {
@@ -36,10 +34,11 @@ void *malloc(MallocSet &obj, uint32_t size)
 	uint32_t needNumOfCluster = size / obj.clusterSize;
 	bool checking = false, complete = false;
 
+	// Round up by one cluster if size is not an exact multiple of clusterSize.
 	if (size % obj.clusterSize)
 		needNumOfCluster++;
 
-	// Find an unused allocation table entry.
+	// 1. Find an unused allocation metadata table entry.
 	for (uint32_t i = 0; i < obj.maxNumOfMalloc; i++)
 	{
 		if (!obj.table[i].addr)
@@ -51,15 +50,17 @@ void *malloc(MallocSet &obj, uint32_t size)
 	return 0;
 
 next1:
-	// Search for a free cluster region that can satisfy the request.
+	// 2. Scan the cluster bitmap for a contiguous run of needNumOfCluster free bits.
 	for (uint32_t i = 0, index = 0xffffffff; i < obj.totalClusterNum * 32; i++)
 	{
 		if (i % 32 == 0)
 		{
+			// Load the next 32-cluster bitmap word; invert bits so 1 means free.
 			index++;
 			buffer = ~cluster[index];
 			if (buffer == 0)
 			{
+				// All 32 clusters in this word are occupied; skip the entire word.
 				i += 31;
 				goto next;
 			}
@@ -68,6 +69,7 @@ next1:
 
 		if (checking)
 		{
+			// Extend the current contiguous run, or reset if an occupied cluster breaks it.
 			if (buffer & shifter)
 			{
 				cnt++;
@@ -80,6 +82,7 @@ next1:
 		}
 		else
 		{
+			// Start tracking a new candidate run at the first free cluster found.
 			if (buffer & shifter)
 			{
 				checking = true;
@@ -88,6 +91,7 @@ next1:
 			}
 		}
 
+		// Stop scanning as soon as enough contiguous clusters have been found.
 		if (needNumOfCluster == cnt)
 		{
 			complete = true;
@@ -100,39 +104,42 @@ next1:
 	if (complete == false)
 		return 0;
 
-	// Calculate the returned address from the heap base and starting cluster.
+	// 3. Calculate the block address from heap base and starting cluster index.
 	addr = (ptrdiff_t)obj.heap;
 	addr += begin * obj.clusterSize;
 
-	// Check whether the found address exceeds the heap bounds.
+	// Reject allocation if the computed region exceeds the configured heap upper bound.
 	if (addr + size > obj.endOfHeapAddr)
 		return 0;
 
-	// Mark the allocated clusters as used in the cluster bitmap.
+	// 4. Mark all allocated cluster bits as occupied in the cluster bitmap.
 	shifter = 1 << (begin % 32);
 	index = begin / 32;
 	while (cnt)
 	{
 		if (shifter == 0)
 		{
+			// Advance to the next 32-bit bitmap word when shifter wraps past bit 31.
 			shifter = 1;
 			index++;
 		}
 		if (shifter == 1 && cnt > 32)
 		{
+			// Fast-path: mark a full aligned 32-cluster word in one write.
 			cluster[index] = 0xffffffff;
 			shifter = 0;
 			cnt -= 32;
 		}
 		else
 		{
+			// Mark an individual cluster bit and advance the bit mask.
 			cluster[index] |= shifter;
 			shifter <<= 1;
 			cnt--;
 		}
 	}
 
-	// Store allocation data in the metadata table
+	// 5. Store allocation metadata in the reserved table entry.
 	table->addr = (void *)addr;
 	table->begin = begin;
 	table->clusterSize = needNumOfCluster;
@@ -141,17 +148,17 @@ next1:
 }
 
 /**
- * @brief Frees an allocated block of memory in a MallocSet heap.
- *
- * @param[in,out] obj Reference to the MallocSet heap configuration.
- * @param[in] addr Pointer to the memory block to free.
+ * @details Locates the metadata entry matching @p addr in `obj.table`, clears the corresponding
+ *          cluster bits in `obj.cluster` (using 32-bit bulk clears for full aligned words), and
+ *          resets the metadata entry fields to zero so the slot can be reused.
+ * @see Malloc::malloc(), yss/malloc.h
  */
 void free(MallocSet &obj, void *addr)
 {
 	uint32_t shifter, index, cnt;
 	MallocTable *table;
 
-	// Find the allocation table entry for the given address.
+	// 1. Locate the allocation metadata entry corresponding to addr.
 	for (uint32_t i = 0; i < obj.maxNumOfMalloc; i++)
 	{
 		if (obj.table[i].addr == addr)
@@ -163,7 +170,7 @@ void free(MallocSet &obj, void *addr)
 	return;
 
 next:
-	// Clear the cluster bits for this allocation.
+	// 2. Clear all cluster bitmap bits belonging to this allocation.
 	cnt = table->clusterSize;
 	shifter = 1 << (table->begin % 32);
 	index = table->begin / 32;
@@ -171,23 +178,27 @@ next:
 	{
 		if (shifter == 0)
 		{
+			// Advance to the next 32-bit bitmap word when shifter wraps past bit 31.
 			shifter = 1;
 			index++;
 		}
 		if (shifter == 1 && cnt > 32)
 		{
+			// Fast-path: clear an entire aligned 32-cluster word in one write.
 			obj.cluster[index] = 0x0;
 			shifter = 0;
 			cnt -= 32;
 		}
 		else
 		{
+			// Clear an individual cluster bit and advance the bit mask.
 			obj.cluster[index] &= ~shifter;
 			shifter <<= 1;
 			cnt--;
 		}
 	}
 
+	// 3. Release the allocation metadata table entry.
 	table->addr = 0;
 	table->begin = 0;
 	table->clusterSize = 0;

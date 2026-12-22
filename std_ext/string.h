@@ -29,101 +29,79 @@
 /**
  * @file string.h
  * @brief Extended memory copy and fill functions for the YSS framework.
- *
- * @details
- * This file provides optimized memory manipulation utilities, including fast assembly-optimized
- * memory setting routines (`memsethw`, `memsetw`) and DMA-based memory copy/set
- * operations (`memcpyd`, `memsetd`, `memsethwd`, `memsetwd`).
- *
- * ### Assembly-Optimized Operations
- * The `memsethw` and `memsetw` functions are implemented in ARM assembly for high-performance memory filling.
- *
- * ### DMA Memory Operations
- * The DMA-based functions (`memcpyd`, `memsetd`, `memsethwd`, `memsetwd`) leverage the system DMA controller
- * to perform operations. These functions block the calling thread (`thread::yield()`) until the DMA transfer completes,
- * making them suitable for large buffer operations while freeing CPU cycles for other threads.
+ * @author Yoon-Ki Hong
+ * @note Provides assembly-optimized memory fill routines (`memsethw`, `memsetw`) and
+ *       DMA-backed memory transfer utilities (`memcpyd`, `memsetd`, `memsethwd`, `memsetwd`)
+ *       that yield the calling thread while transfers complete.
  */
 
 extern "C"
 {
 	/**
 	 * @brief Fills a block of memory with a 16-bit halfword value.
-	 *
-	 * @details
-	 * Fills the destination memory block with a specified 16-bit value. This function
-	 * is implemented in assembly for optimized execution.
-	 *
-	 * @param[in] __s Pointer to the destination memory block.
-	 * @param[in] __c The 16-bit value to fill with (lower 16 bits of the integer are used).
-	 * @param[in] __n The size of the memory block to fill, in bytes. Must be a multiple of 2.
-	 * @return void* A pointer to the destination memory block `__s`.
+	 * @param[out] __s Pointer to the destination memory block.
+	 * @param[in] __c The 16-bit value to fill with (only the lower 16 bits are used).
+	 * @param[in] __n The size of the memory block to fill, in bytes.
+	 * @return Pointer to the destination memory block (advanced to the end of the written region in assembly implementations).
+	 * @pre @p __s should be at least 2-byte aligned and @p __n must be a multiple of 2.
+	 * @note Implemented in ARM Thumb assembly for high-throughput halfword memory fills.
+	 * @author Yoon-Ki Hong
 	 */
 	void *memsethw(void *__s, int32_t  __c, uint32_t __n);
 
 	/**
 	 * @brief Fills a block of memory with a 32-bit word value.
-	 *
-	 * @details
-	 * Fills the destination memory block with a specified 32-bit value. This function
-	 * is implemented in assembly for optimized execution.
-	 *
-	 * @param[in] __s Pointer to the destination memory block.
+	 * @param[out] __s Pointer to the destination memory block.
 	 * @param[in] __c The 32-bit value to fill with.
-	 * @param[in] __n The size of the memory block to fill, in bytes. Must be a multiple of 4.
-	 * @return void* A pointer to the destination memory block `__s`.
+	 * @param[in] __n The size of the memory block to fill, in bytes.
+	 * @return Pointer to the destination memory block (advanced to the end of the written region in assembly implementations).
+	 * @pre @p __s must be 4-byte aligned and @p __n must be a multiple of 4.
+	 * @note Implemented in ARM Thumb assembly for high-throughput word memory fills.
+	 * @author Yoon-Ki Hong
 	 */
 	void *memsetw(void *__s, int32_t  __c, uint32_t __n);
 }
 
 /**
- * @brief Copies a block of memory using DMA.
- *
- * @details
- * Performs a fast memory copy from a source pointer to a destination pointer using the DMA controller.
- * The calling thread will yield (`thread::yield()`) until the transfer is finished.
- *
+ * @brief Copies a block of memory using the system DMA controller.
  * @param[out] des Pointer to the destination memory block.
  * @param[in] src Pointer to the source memory block.
  * @param[in] size The size of the memory block to copy, in bytes.
+ * @note Yields the calling thread (`thread::yield()`) until the DMA transfer completes.
+ * @warning Ensure source and destination buffers do not overlap and remain valid for the duration of the DMA transfer.
+ * @author Yoon-Ki Hong
  */
 void memcpyd(void* des, void* src, uint32_t size);
 
 /**
- * @brief Fills a block of memory with an 8-bit byte value using DMA.
- *
- * @details
- * Fills a memory block with an 8-bit byte value using the DMA controller.
- * The calling thread will yield (`thread::yield()`) until the transfer is finished.
- *
+ * @brief Fills a block of memory with an 8-bit byte value using the system DMA controller.
  * @param[out] des Pointer to the destination memory block.
  * @param[in] data The 8-bit value to fill the memory with.
  * @param[in] count The number of bytes to fill.
+ * @note Yields the calling thread (`thread::yield()`) until the DMA transfer completes.
+ * @author Yoon-Ki Hong
  */
 void memsetd(void* des, uint8_t data, uint32_t count);
 
 /**
- * @brief Fills a block of memory with a 16-bit halfword value using DMA.
- *
- * @details
- * Fills a memory block with a 16-bit halfword value using the DMA controller.
- * The calling thread will yield (`thread::yield()`) until the transfer is finished.
- *
+ * @brief Fills a block of memory with a 16-bit halfword value using the system DMA controller.
  * @param[out] des Pointer to the destination memory block.
  * @param[in] data The 16-bit value to fill the memory with.
  * @param[in] count The number of 16-bit halfword elements to fill.
+ * @pre @p des should be 2-byte aligned.
+ * @note Yields the calling thread (`thread::yield()`) until the DMA transfer completes.
+ * @author Yoon-Ki Hong
  */
 void memsethwd(void* des, uint16_t data, uint32_t count);
 
 /**
- * @brief Fills a block of memory with a 32-bit word value using DMA.
- *
- * @details
- * Fills a memory block with a 32-bit word value using the DMA controller.
- * The calling thread will yield (`thread::yield()`) until the transfer is finished.
- *
+ * @brief Fills a block of memory with a 32-bit word value using the system DMA controller.
  * @param[out] des Pointer to the destination memory block.
  * @param[in] data The 32-bit value to fill the memory with.
  * @param[in] count The number of 32-bit word elements to fill.
+ * @pre @p des should be 4-byte aligned.
+ * @note Yields the calling thread (`thread::yield()`) until the DMA transfer completes.
+ * @author Yoon-Ki Hong
  */
 void memsetwd(void* des, uint32_t data, uint32_t count);
 

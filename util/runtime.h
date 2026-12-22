@@ -13,43 +13,47 @@
 
 /**
  * @file runtime.h
- * @brief System runtime clock timer functions.
+ * @brief System runtime monotonic clock query and control APIs.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @namespace runtime
- * @brief Namespace containing functions to retrieve system runtime clock metrics (microseconds, milliseconds, seconds).
+ * @brief Provides monotonic system uptime queries (seconds, milliseconds, microseconds) and timer control.
+ * @author Yoon-Ki Hong
  */
 namespace runtime
 {
 /**
- * @brief Gets the elapsed time since startup in seconds.
- *
- * @return uint32_t Elapsed time in seconds.
+ * @brief Return elapsed monotonic time since system timer startup in seconds.
+ * @return Elapsed time in seconds.
+ * @author Yoon-Ki Hong
  */
 uint32_t getSec(void);
 
 /**
- * @brief Gets the elapsed time since startup in milliseconds.
- *
- * @return uint64_t Elapsed time in milliseconds.
+ * @brief Return elapsed monotonic time since system timer startup in milliseconds.
+ * @return Elapsed time in milliseconds.
+ * @author Yoon-Ki Hong
  */
 uint64_t getMsec(void);
 
 /**
- * @brief Gets the elapsed time since startup in microseconds.
- *
- * @return uint64_t Elapsed time in microseconds.
+ * @brief Return elapsed monotonic time since system timer startup in microseconds.
+ * @return Elapsed time in microseconds.
+ * @author Yoon-Ki Hong
  */
 uint64_t getUsec(void);
 
 /**
- * @brief Starts the system runtime clock source timer.
+ * @brief Start the underlying hardware timer driving the runtime clock.
+ * @author Yoon-Ki Hong
  */
 void start(void);
 
 /**
- * @brief Stops the system runtime clock source timer.
+ * @brief Stop the underlying hardware timer driving the runtime clock.
+ * @author Yoon-Ki Hong
  */
 void stop(void);
 }

@@ -15,72 +15,81 @@ class Dma;
 
 /**
  * @file Drv.h
- * @brief Base driver class header file.
+ * @brief Base peripheral driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class Drv
- * @brief Base class for all peripheral drivers.
- * 
- * @details
- * This class inherits from `Mutex` to provide thread synchronization mechanisms (locking/unlocking) 
- * for derived drivers. It defines standard methods for peripheral clock gating, interrupt enabling, 
- * peripheral resetting, and retrieving operating frequencies.
+ * @brief Base class for all hardware peripheral drivers in yss OS.
+ *
+ * Inherits from `Mutex` to provide thread-safe locking (`lock()` / `unlock()`) for
+ * derived peripheral drivers. Supplies a uniform interface for peripheral clock gating,
+ * interrupt controller enabling, hardware peripheral reset, clock frequency querying,
+ * optional DMA channel acquisition, and ARMv8-A data cache maintenance.
+ *
+ * Derived peripheral driver classes pass platform-specific control callbacks via
+ * `Drv::setup_t` at construction time, decoupling generic driver logic from MCU-specific
+ * clock/reset/interrupt registers.
+ *
+ * @author Yoon-Ki Hong
  */
 class Drv : public Mutex
 {
   public:
 	/**
 	 * @struct setup_t
-	 * @brief Hardware setup configuration structure for driver initialization.
-	 * @details This structure replaces the legacy Config structure design.
+	 * @brief Hardware setup configuration structure for base driver initialization.
+	 *
+	 * Holds platform-specific callbacks that replace the legacy individual-pointer
+	 * constructor interface.
 	 */
 	struct setup_t
 	{
 		void (*clockFunc)(bool en);        ///< Function pointer to enable or disable the peripheral clock.
-		void (*nvicFunc)(bool en);         ///< Function pointer to enable or disable the NVIC interrupt.
-		void (*resetFunc)(void);           ///< Function pointer to reset the peripheral hardware.
-		uint32_t (*getClockFunc)(void);    ///< Function pointer to retrieve the current clock frequency.
+		void (*nvicFunc)(bool en);         ///< Function pointer to enable or disable the peripheral interrupt.
+		void (*resetFunc)(void);           ///< Function pointer to assert/release a peripheral hardware reset.
+		uint32_t (*getClockFunc)(void);    ///< Function pointer to retrieve the current peripheral clock frequency in Hz.
 	};
 
 	/**
 	 * @brief Enables or disables the clock of the peripheral.
-	 * 
-	 * @param[in] en True to enable the clock, false to disable.
+	 * @param[in] en True to enable the clock, false to disable it.
+	 * @note Has no effect if no clock callback was registered during construction.
 	 */
 	void enableClock(bool en = true);
 
 	/**
-	 * @brief Enables or disables the interrupt of the peripheral in NVIC.
-	 * 
-	 * @param[in] en True to enable the interrupt, false to disable.
+	 * @brief Enables or disables the interrupt of the peripheral in the interrupt controller.
+	 * @param[in] en True to enable the interrupt, false to disable it.
+	 * @note Has no effect if no interrupt callback was registered during construction.
 	 */
 	void enableInterrupt(bool en = true);
 
 	/**
 	 * @brief Resets the peripheral hardware.
+	 * @note Has no effect if no reset callback was registered during construction.
 	 */
 	void reset(void);
 
 	/**
 	 * @brief Gets the current operating clock frequency of the peripheral.
-	 * 
-	 * @return uint32_t The clock frequency in Hz.
+	 * @return Current peripheral clock frequency in Hz, or 0 if no clock-query callback is registered.
 	 */
 	uint32_t getClockFrequency(void);
 
 #if defined(YSS__UART_RX_DMA)
 	/**
-	 * @brief Gets the DMA channel currently occupied by this driver.
-	 * 
-	 * @return Dma* Pointer to the occupied DMA channel instance.
+	 * @brief Gets a high-priority DMA channel for exclusive occupancy by this driver.
+	 * @return Pointer to the acquired `Dma` channel instance.
+	 * @note Blocks by yielding the current thread until a DMA channel becomes available.
 	 */
 	Dma* getOccupancyDma(void);
 
 	/**
-	 * @brief Gets the idle DMA channel associated with this driver.
-	 * 
-	 * @return Dma* Pointer to the idle DMA channel instance.
+	 * @brief Gets the first available idle DMA channel for this driver.
+	 * @return Pointer to an idle `Dma` channel instance.
+	 * @note Blocks by yielding the current thread until a DMA channel becomes available.
 	 */
 	Dma* getIdleDma(void);
 #endif
@@ -88,17 +97,22 @@ class Drv : public Mutex
 	// The following functions are system functions and must not be called by the user application.
 	
 	/**
-	 * @brief Constructor for Drv using individual function pointers.
+	 * @brief Legacy constructor for Drv using individual callback function pointers.
+	 * @param[in] clockFunc Callback to enable or disable the peripheral clock.
+	 * @param[in] nvicFunc Callback to enable or disable the peripheral interrupt.
+	 * @param[in] resetFunc Optional callback to reset the peripheral hardware (default: 0).
+	 * @deprecated Prefer `Drv(const setup_t &setup)` so the clock-query callback is also initialized.
 	 */
 	Drv(void (*clockFunc)(bool en), void (*nvicFunc)(bool en), void (*resetFunc)(void) = 0);
 
 	/**
-	 * @brief Constructor for Drv using a setup_t configuration structure.
+	 * @brief Constructs a Drv instance from a setup_t configuration structure.
+	 * @param[in] setup Reference to the hardware callback setup structure.
 	 */
 	Drv(const setup_t &setup);
 
 	/**
-	 * @brief Default constructor for Drv.
+	 * @brief Default constructor for Drv, initializing all callbacks to null.
 	 */
 	Drv(void);
 

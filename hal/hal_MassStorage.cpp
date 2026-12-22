@@ -5,5 +5,6 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
+// Compilation unit for the pure virtual MassStorage HAL interface.
 #include <hal/MassStorage.h>
 

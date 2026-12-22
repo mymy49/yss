@@ -7,14 +7,23 @@
 
 #include <instance.h>
 
-// Flash Instance
+/**
+ * @details Global internal flash memory controller driver instance.
+ *          Instantiated when the target MCU exposes a FLASH or FMC peripheral register
+ *          block and flash driver support is not disabled via YSS_DRV_FLASH_UNSUPPORTED.
+ * @see Flash
+ */
 #ifndef YSS_DRV_FLASH_UNSUPPORTED
 #if defined(FLASH) || defined (FMC)
 Flash flash;
 #endif
 #endif
 
-// NVIC Instance
+/**
+ * @details Global Nested Vectored Interrupt Controller (NVIC) driver instance.
+ *          Instantiated on all targets unless disabled via YSS_DRV_NVIC_UNSUPPORTED.
+ * @see Nvic
+ */
 #ifndef YSS_DRV_NVIC_UNSUPPORTED
 Nvic nvic;
 #endif

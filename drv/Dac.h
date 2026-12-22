@@ -26,76 +26,67 @@ typedef volatile uint32_t		YSS_DAC_Peri;
 /**
  * @file Dac.h
  * @brief DAC (Digital-to-Analog Converter) driver class header file.
- * 
- * ### Initialization Flow
- * 1. Configure the GPIO pin related to the target DAC channel as analog mode using the `setAsAnalog()` function.
- * 2. Supply clock to the DAC peripheral using the `enableClock()` function.
- * 3. Initialize the DAC driver configurations using the `initialize()` function.
- * 4. Enable individual DAC channels using `enableChannel1()` or `enableChannel2()`.
- * 5. Note: `__enableInterrupt()` can be called but has no functional effect for the DAC driver.
- * 
- * ### Initialization Example
- * @code
- * gpioA.setAsAnalog(4); // Set GPIOA pin 4 to analog mode
- * 
- * dac1.enableClock();
- * dac1.initialize();
- * dac1.enableChannel1();
- * dac1.__enableInterrupt();
- * @endcode
- * 
- * ### Usage
- * - Call `setOutputChannel1()` or `setOutputChannel2()` to set the analog output voltage value (typically 12-bit, e.g. 0 to 4095).
- * 
- * ### Usage Example
- * @code
- * dac1.setOutputChannel1(123); // Output analog voltage level matching DAC value 123
- * @endcode
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class Dac
- * @brief Driver class for the DAC (Digital-to-Analog Converter) peripheral.
- * 
- * @details
- * This driver class provides interface functions to configure and output analog voltages
- * using the hardware DAC channels. Each channel must be enabled individually after initializing the device.
+ * @brief Driver class for dual-channel hardware DAC (Digital-to-Analog Converter) peripherals.
+ *
+ * Inherits from `Drv` and provides initialization, per-channel enable control, and
+ * output level updates for 2-channel DAC peripherals (e.g., STM32F4/F7). Each channel
+ * must be enabled individually after `initialize()` before setting output values.
+ *
+ * ### Initialization Flow
+ * 1. Configure the GPIO pin for the target DAC channel as analog via `Gpio::setAsAnalog()`.
+ * 2. Supply clock to the DAC peripheral via `enableClock()`.
+ * 3. Call `initialize()` to configure basic DAC peripheral defaults.
+ * 4. Enable the desired channel via `enableChannel1()` or `enableChannel2()`.
+ *
+ * ### Usage Example
+ * @code
+ * gpioA.setAsAnalog(4); // Configure GPIOA pin 4 as analog output for DAC channel 1
+ *
+ * dac1.enableClock();
+ * dac1.initialize();
+ * dac1.enableChannel1();
+ *
+ * dac1.setOutputChannel1(123); // Output analog voltage corresponding to 12-bit code 123
+ * @endcode
+ *
+ * @note Calling `enableInterrupt()` has no functional effect on this DAC driver.
+ * @author Yoon-Ki Hong
  */
 class Dac : public Drv
 {
 public:
 	/**
-	 * @brief Initializes the DAC device.
-	 * @details This function only performs basic configuration; the individual DAC channels 
-	 *          are not activated/enabled yet and require separate enabling calls.
+	 * @brief Initializes the DAC peripheral with baseline configuration.
+	 * @note Individual channels remain disabled until `enableChannel1()` or `enableChannel2()` is called.
 	 */
 	void initialize(void);
 
 	/**
-	 * @brief Enables or disables DAC Channel 1.
-	 * 
-	 * @param[in] en True to enable the channel, false to disable.
+	 * @brief Enables or disables DAC Channel 1 output.
+	 * @param[in] en True to enable Channel 1, false to disable it (default: true).
 	 */
 	void enableChannel1(bool en = true);
 
 	/**
-	 * @brief Enables or disables DAC Channel 2.
-	 * 
-	 * @param[in] en True to enable the channel, false to disable.
+	 * @brief Enables or disables DAC Channel 2 output.
+	 * @param[in] en True to enable Channel 2, false to disable it (default: true).
 	 */
 	void enableChannel2(bool en = true);
 	
 	/**
-	 * @brief Sets the output value for DAC Channel 1.
-	 * 
-	 * @param[in] value The DAC output value (analog level, typically 12-bit).
+	 * @brief Sets the digital code driving DAC Channel 1 analog output.
+	 * @param[in] value Output DAC code (typically 12-bit right-aligned, 0 to 4095).
 	 */
 	void setOutputChannel1(uint16_t value);
 
 	/**
-	 * @brief Sets the output value for DAC Channel 2.
-	 * 
-	 * @param[in] value The DAC output value (analog level, typically 12-bit).
+	 * @brief Sets the digital code driving DAC Channel 2 analog output.
+	 * @param[in] value Output DAC code (typically 12-bit right-aligned, 0 to 4095).
 	 */
 	void setOutputChannel2(uint16_t value);
 
@@ -105,19 +96,18 @@ public:
 	 */
 	struct setup_t
 	{
-		YSS_DAC_Peri *dev; ///< Pointer to the hardware peripheral instance.
+		YSS_DAC_Peri *dev; ///< Pointer to the hardware DAC peripheral register block.
 	};
 
 	/**
-	 * @brief Constructor for the Dac class.
-	 * 
-	 * @param[in] drvSetup The base driver setup configuration.
-	 * @param[in] setup The DAC-specific hardware setup configuration.
+	 * @brief Constructs a Dac driver instance.
+	 * @param[in] drvSetup Base `Drv` hardware setup configuration.
+	 * @param[in] setup DAC-specific peripheral setup configuration.
 	 */
 	Dac(const Drv::setup_t drvSetup, const setup_t setup);
 
 private:
-	YSS_DAC_Peri *mDev; ///< Pointer to the hardware peripheral instance.
+	YSS_DAC_Peri *mDev; ///< Pointer to the hardware DAC peripheral register block.
 };
 
 #endif

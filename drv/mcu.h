@@ -6,30 +6,29 @@
  */
 /**
  * @file mcu.h
- * @brief MCU target device and system clock speed selection configurations.
+ * @brief MCU target device selection, default clock speeds, and core capability macros.
  *
- * @details
- * This file maps vendor-specific MCU part-number macros (e.g. `STM32F407xx`,
- * `__M480_FAMILY`) to the simplified yss family macros (e.g. `STM32F4`,
- * `__M480_FAMILY`) and defines the corresponding `DEFAULT_CLOCK_SPEED`
- * in Hz (the factory default or reset-state core clock of each device).
+ * Maps vendor-specific MCU part-number macros (e.g., `STM32F407xx`, `__M480_FAMILY`,
+ * `__M25x_FAMILY`, `__MA35H0_FAMILY`) to simplified yss family macros and defines
+ * `DEFAULT_CLOCK_SPEED` in Hz (the factory reset-state core clock of each device).
  *
- * It also defines optional capability macros used throughout the yss framework:
- * - `YSS__CORE_CM3_CM4_CM7_H_GENERIC` / `YSS__CORE_CM0_H_GENERIC` /
- *   `YSS__CORE_CM33_H_GENERIC`: Selects the appropriate CMSIS core header.
- * - `YSS_MEMDMA_SUPPORT`: Indicates that the MCU supports memory-to-memory DMA.
+ * Also defines architecture and capability macros used throughout yss OS:
+ * - `YSS__CORE_CM0_H_GENERIC` / `YSS__CORE_CM23_H_GENERIC` /
+ *   `YSS__CORE_CM3_CM4_CM7_H_GENERIC` / `YSS__CORE_CM33_H_GENERIC` /
+ *   `YSS__CORE_CA35_H_GENERIC`: Selects the appropriate CPU core abstraction.
+ * - `YSS_MEMDMA_SUPPORT`: Indicates memory-to-memory DMA support.
  * - `YSS__UART_RX_DMA`: Indicates UART RX DMA support.
- * - `YSS__RUNTIME_SUPPORT`: Indicates that the MCU supports yss runtime features.
+ * - `YSS__RUNTIME_SUPPORT`: Indicates yss runtime timer support.
  * - `YSS__DMA_ALLOCATION`: Indicates dynamic DMA channel allocation support.
- * - `YSS__NUM_OF_DMA_CH`: Specifies the number of DMA channels available.
- * - `YSS__MULTI_CORE` / `YSS__CORE_COUNT`: Indicates multi-core support.
+ * - `YSS__NUM_OF_DMA_CH`: Specifies the number of available DMA channels.
+ * - `YSS__MULTI_CORE` / `YSS__CORE_COUNT`: Indicates core count and multi-core support.
+ * - Core interrupt abstraction macros (`__getCoreInterruptStatus`, `__setCoreInterruptStatus`,
+ *   `__enableInterrupt`, `__disableInterrupt`, `__setInterruptPriority`).
  *
- * ### Usage
- * This file is included transitively through `peripheral.h` and `Drv.h`.
- * Users do NOT need to include this file directly. Instead, define the
- * appropriate MCU part-number macro in the project's compiler flags or
- * configuration header (e.g. `-DSTM32F407xx`), and this file will
- * automatically configure the yss framework accordingly.
+ * @note This file is included transitively through `peripheral.h` and `Drv.h`.
+ *       Define the appropriate MCU part-number macro in compiler flags or project
+ *       configuration headers (e.g., `-D__M25x_FAMILY`) rather than editing this file directly.
+ * @author Yoon-Ki Hong
  */
 
 #ifndef YSS_MCU__H_

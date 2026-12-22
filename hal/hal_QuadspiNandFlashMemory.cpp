@@ -7,10 +7,7 @@
 
 #include <hal/QuadspiNandFlashMemory.h>
 
-/**
- * @file hal_QuadspiNandFlashMemory.cpp
- * @brief Implementation of the QuadspiNandFlashMemory HAL base class.
- */
+// Implementation of the QuadspiNandFlashMemory HAL base class.
 
 /**
  * @details Initializes the bound QSPI peripheral pointer (`mDev`) to `nullptr`.

@@ -20,23 +20,23 @@
 
 /**
  * @file yss.h
- * @brief Core system initialization and helper functions for Yss OS.
- *
+ * @brief Core system initialization and top-level helper declarations for YSS OS.
+ * @author Yoon-Ki Hong
+ * @note
  * ### Context-Switching Functions
- * 1. `thread::yield()` triggers a context switch.
- * 2. Peripheral data transmission functions (SPI, I2C, I2S, etc.) call `thread::yield()` during idle wait periods.
- * 3. `Mutex::lock()` and `Mutex::unlock()` call `thread::yield()` during idle wait periods.
- * 4. Other system API functions that periodically call `thread::yield()` during internal processing.
+ * 1. `thread::yield()` explicitly triggers a context switch.
+ * 2. Peripheral data transfer functions (SPI, I2C, I2S, etc.) invoke `thread::yield()` while waiting for completion.
+ * 3. `Mutex::lock()` and `Mutex::unlock()` may invoke `thread::yield()` while contending for ownership.
+ * 4. Other system APIs may periodically yield during internal wait loops.
  *
  * ### ISR (Interrupt Service Routine) vs. Callback
  * 1. **ISR**:
- *    - Called directly by the hardware interrupt vector table.
- *    - **CRITICAL**: Do NOT call any functions that trigger a context switch (such as mutex locks, delays, or blocking transfers) inside an ISR.
- *    - Executes using the Main Stack Pointer (MSP). Keep local variable allocations minimal to prevent stack overflow.
+ *    - Invoked directly by the hardware interrupt vector table.
+ *    - Executes on the Main Stack Pointer (MSP); keep local stack usage minimal.
  * 2. **Callback**:
- *    - Called at the normal thread execution level when events occur.
- *    - Functions that trigger a context switch can be safely called inside callbacks.
- *    - Executes using the active thread's stack (Process Stack Pointer - PSP). Ensure local variables do not exceed the thread's allocated stack size.
+ *    - Invoked in normal thread context on the active thread's Process Stack Pointer (PSP).
+ *    - Context-switching APIs may be safely called inside callbacks within the thread's stack budget.
+ * @warning Do NOT call functions that trigger a context switch (mutex locks, delays, or blocking transfers) inside an ISR.
  */
 
 class TftLcdDriver;
@@ -47,84 +47,84 @@ class Area;
 class PointerDevice;
 
 /**
- * @brief Initializes and activates Yss OS scheduler, mutexes, DMA, and external interrupts.
+ * @brief Initializes and starts the YSS OS scheduler, mutex subsystem, DMA, and system interrupts.
+ * @pre System clocks and board-level hardware initialization should be configured before calling this function.
+ * @post Scheduler ticks and core OS services are active.
+ * @author Yoon-Ki Hong
  */
 void initializeYss(void);
 
 namespace yss 
 {
 	/**
-	 * @brief Registers the TFT LCD driver instance used in the project.
-	 *
+	 * @brief Registers the primary TFT LCD driver instance used by the system.
 	 * @param[in] lcd Reference to the TFT LCD driver instance.
+	 * @author Yoon-Ki Hong
 	 */
 	void setSystemTftLcd(TftLcdDriver &lcd);
 
 	/**
-	 * @brief Gets the resolution size of the registered system TFT LCD.
-	 *
-	 * @return Size The size (width, height) of the TFT LCD screen.
+	 * @brief Returns the resolution of the registered system TFT LCD.
+	 * @return Screen dimensions (width and height) of the registered TFT LCD.
+	 * @author Yoon-Ki Hong
 	 */
 	Size getSystemTftLcdSize(void);
 
 #if USE_GUI
 	/**
-	 * @brief Gets a pointer to the registered system TFT LCD driver.
-	 *
-	 * @return TftLcdDriver* Pointer to the registered TFT LCD driver, or nullptr if none is registered.
+	 * @brief Returns a pointer to the registered system TFT LCD driver.
+	 * @return Pointer to the registered TFT LCD driver, or `nullptr` if none has been registered.
+	 * @author Yoon-Ki Hong
 	 */
 	TftLcdDriver* getSystemTftLcd(void);
 
 	/**
-	 * @brief Draws a bitmap image onto a GUI Frame.
-	 *
+	 * @brief Draws a bitmap image onto a GUI Frame at the specified position.
 	 * @param[in] obj Pointer to the destination Frame.
-	 * @param[in] pos The position coordinate where the bitmap will be drawn.
-	 * @param[in] bitmap The bitmap graphics data.
+	 * @param[in] pos Top-left destination coordinate where the bitmap will be drawn.
+	 * @param[in] bitmap Source bitmap graphics descriptor.
+	 * @author Yoon-Ki Hong
 	 */
 	void drawBitmap(Frame *obj, Position pos, const bitmap_t bitmap);
 
 	/**
-	 * @brief Draws a cropped portion of a bitmap onto a GUI Frame.
-	 *
+	 * @brief Draws a cropped region of a bitmap image onto a GUI Frame.
 	 * @param[in] obj Pointer to the destination Frame.
-	 * @param[in] rect The rectangular area on the frame where the bitmap will be drawn.
-	 * @param[in] bitmapPos The starting coordinate offset within the source bitmap.
-	 * @param[in] bitmap The bitmap graphics data.
+	 * @param[in] rect Destination rectangular region on the Frame.
+	 * @param[in] bitmapPos Starting source offset within the bitmap.
+	 * @param[in] bitmap Source bitmap graphics descriptor.
+	 * @author Yoon-Ki Hong
 	 */
 	void drawBitmap(Frame *obj, Rectangular rect, Position bitmapPos, const bitmap_t bitmap);
 
 	/**
-	 * @brief Sets the system's root window Frame.
-	 *
-	 * @param[in] obj Pointer to the main system Frame.
+	 * @brief Sets the root window Frame displayed by the GUI subsystem.
+	 * @param[in] obj Pointer to the root system Frame.
+	 * @author Yoon-Ki Hong
 	 */
 	void setSystemFrame(Frame *obj);
 
 	/**
-	 * @brief Sets the pointing input device (e.g. touchscreen, mouse) for the system.
-	 *
+	 * @brief Registers the system pointing input device (e.g., touchscreen or mouse) by pointer.
 	 * @param[in] obj Pointer to the PointerDevice instance.
+	 * @author Yoon-Ki Hong
 	 */
 	void setSystemPointerDevice(PointerDevice *obj);
 
 	/**
-	 * @brief Sets the pointing input device (e.g. touchscreen, mouse) for the system.
-	 *
+	 * @brief Registers the system pointing input device (e.g., touchscreen or mouse) by reference.
 	 * @param[in] obj Reference to the PointerDevice instance.
+	 * @author Yoon-Ki Hong
 	 */
 	void setSystemPointerDevice(PointerDevice &obj);
 #endif
 
 #if defined(YSS__DMA_ALLOCATION)
 	/**
-	 * @brief Allocates a DMA channel for exclusive hardware driver occupancy.
-	 *
-	 * @details
-	 * Once allocated, the channel remains occupied by the driver. No deallocation API is provided
-	 * as channels are intended to be permanently owned by initialized hardware instances.
-	 *
-	 * @return Dma* Pointer to the allocated DMA instance, or nullptr if no channel is available.
+	 * @brief Allocates a DMA channel for exclusive use by a peripheral driver.
+	 * @return Pointer to the allocated DMA instance, or `nullptr` if no free channel is available.
+	 * @note Allocated DMA channels remain permanently assigned to their owning driver; no deallocation API is provided.
+	 * @author Yoon-Ki Hong
 	 */
 	Dma *allocateDma(void);
 #endif
@@ -132,24 +132,25 @@ namespace yss
 
 #if defined(DMA2D) && USE_EVENT == true
 /**
- * @brief Propagates a pointer event to the GUI engine.
- *
- * @param[in] pos Coordinate of the event.
- * @param[in] event Event code (e.g. push, drag, release).
+ * @brief Propagates a pointer input event to the GUI event dispatcher.
+ * @param[in] pos Screen coordinate of the pointer event.
+ * @param[in] event Event type code (e.g., push, drag, or release).
+ * @author Yoon-Ki Hong
  */
 void setEvent(Position_t pos, uint8_t event);
 #endif
 
 #if USE_GUI == true && YSS_L_HEAP_USE == true
 /**
- * @brief Sets the active focus GUI Frame in the local heap.
- *
+ * @brief Sets the active focus GUI Frame allocated in the local heap.
  * @param[in] obj Pointer to the Frame to activate.
+ * @author Yoon-Ki Hong
  */
 void setActiveFrame(Frame *obj);
 
 /**
- * @brief Clears the active focus GUI Frame.
+ * @brief Clears the currently active focus GUI Frame.
+ * @author Yoon-Ki Hong
  */
 void clearActiveFrame(void);
 #endif

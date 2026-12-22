@@ -9,9 +9,13 @@
 
 /**
  * @file drv_Can.cpp
- * @brief Generic CAN (Controller Area Network) driver source file.
+ * @details Implementation of the generic `Can` base driver constructor.
  */
 
+/**
+ * @details Forwards the base peripheral setup configuration `drvSetup` directly to `Drv`.
+ * @see Drv::Drv(const setup_t &)
+ */
 Can::Can(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {
 }

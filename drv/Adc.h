@@ -17,80 +17,59 @@
 
 /**
  * @file Adc.h
- * @brief ADC (Analog-to-Digital Converter) driver class header file.
- *
- * ### Initialization Flow
- * 1. Configure the GPIO pins related to the ADC as analog pins using the
- * `setAsAnalog()` function.
- * 2. Supply clock to the ADC peripheral using the `enableClock()` function.
- * 3. Initialize the ADC driver settings using the `initialize()` function.
- * 4. Register input channels using the `add()` function.
- * 5. Enable the interrupt for the peripheral using the `__enableInterrupt()`
- * function.
- * 6. Start the conversion process using the `convert()` function.
- *
- * ### Initialization Example
- * @code
- * gpioA.setAsAnalog(4); // Set GPIOA pin 4 to analog mode
- *
- * adc1.enableClock();
- * adc1.initialize(1); // Set the number of channels to 1
- *
- * // Register channel 4 with Low Pass Filter level 10 and 12-bit resolution
- * adc1.add(define::gpio::analog::PA4_ADC_IN4, Adc::LPF_LV10, Adc::RES_BIT12);
- *
- * adc1.__enableInterrupt();
- * adc1.convert(true); // Start converting
- * @endcode
- *
- * ### Retrieving ADC Results
- * - Retrieve the converted ADC results at any time using the `getResult()`
- * function.
- *
- * ### Result Retrieval Example
- * @code
- * int32_t result = adc1.getResult(0); // Retrieve the result of the channel
- * registered at index 0
- * @endcode
- *
- * ### Hardware/Driver Implementation Details
- * - The ADC driver operates via interrupts. Upon completion of each conversion,
- * the interrupt service routine rotates to the next registered ADC channel.
- * - Consequently, the sampling period of each individual channel is equal to
- * the total rotation cycle of all registered channels. To reduce the sampling
- * period, the sample time of all registered inputs must be minimized.
- * - For inputs sensitive to sampling latency, it is recommended to assign them
- * to separate ADC hardware instances. For example, assign low-speed channels to
- * `adc1` and high-speed channels to `adc2` (with only one or a few channels
- * registered).
- * - The ADC results are affected by the `lpflv` parameter of the `add()`
- * function. The configured Low Pass Filter level determines how fast the
- * filtered value converges to the physical value. The filter level is specified
- * as a relative level to prioritize processing speed rather than frequency.
+ * @brief ADC (Analog-to-Digital Converter) base driver class header file.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class Adc
- * @brief Driver class for ADC (Analog-to-Digital Converter) peripherals.
+ * @brief Abstract base driver class for ADC (Analog-to-Digital Converter) peripherals.
  *
- * @details
- * This class provides driver functions for ADC peripherals. It performs ADC
- * conversions on multiple channels by time-sharing a single ADC peripheral. The
- * resolution and Low Pass Filter (LPF) level can be configured for each input
- * channel.
+ * Inherits from `Drv` and manages multi-channel analog-to-digital conversions by
+ * time-sharing a single ADC peripheral across registered input channels via interrupts.
+ * Each channel can be configured independently with a qualitative Low Pass Filter (LPF)
+ * level and a virtual output resolution bit depth (12-bit through 16-bit).
  *
- * Note that the LPF level is qualitative rather than quantitative. This design
- * choice avoids a significant negative impact on the MCU's execution
- * performance. The user should observe the operating state and choose an
- * appropriate level. When the Low Pass Filter is active, it generates an
- * approximated result with a higher resolution than the physical ADC hardware
- * resolution.
+ * ### Initialization Flow
+ * 1. Configure the target GPIO pins as analog inputs using `Gpio::setAsAnalog()`.
+ * 2. Supply clock to the ADC peripheral using `enableClock()`.
+ * 3. Initialize the ADC driver and allocate channel slots using `initialize()`.
+ * 4. Register each input channel with `add()`.
+ * 5. Enable the peripheral interrupt using `enableInterrupt()`.
+ * 6. Start continuous conversion using `convert(true)`.
+ *
+ * ### Usage Example
+ * @code
+ * gpioA.setAsAnalog(4); // Configure GPIOA pin 4 as analog input
+ *
+ * adc1.enableClock();
+ * adc1.initialize(1); // Allocate 1 ADC channel slot
+ *
+ * // Register channel 4 with LPF level 10 and 12-bit resolution
+ * adc1.add(define::gpio::analog::PA4_ADC_IN4, Adc::LPF_LV10, Adc::RES_BIT12);
+ *
+ * adc1.enableInterrupt();
+ * adc1.convert(true); // Start converting
+ *
+ * // Later, read the converted result for registered index 0
+ * int32_t result = adc1.getResult(0);
+ * @endcode
+ *
+ * @note Because the ISR rotates sequentially through registered channels after each
+ *       conversion, the effective sampling period of each channel equals the sum of
+ *       conversion times of all registered channels. For latency-sensitive inputs,
+ *       assign them to a dedicated ADC instance.
+ * @note The LPF level is qualitative rather than frequency-calibrated to minimize
+ *       ISR CPU overhead. When LPF is active, the filtered accumulator can provide
+ *       an interpolated virtual resolution higher than the physical ADC resolution.
+ * @author Yoon-Ki Hong
  */
 class Adc : public Drv {
 public:
   /**
-   * @brief Enumeration for Low Pass Filter (LPF) levels.
-   * @details Higher levels provide stronger filtering but increase latency.
+   * @enum lpfLv_t
+   * @brief Qualitative Low Pass Filter (LPF) levels for ADC channels.
+   * @note Higher levels provide stronger smoothing at the cost of slower step response.
    */
   typedef enum {
     LPF_LV0 = 0, ///< LPF Level 0 (Filter disabled or minimum filtering)
@@ -117,88 +96,78 @@ public:
   } lpfLv_t;
 
   /**
-   * @brief Enumeration for ADC resolution bits.
-   * @details Defines the virtual resolution of the ADC channel, which can be
-   * higher than the physical resolution when LPF is applied.
+   * @enum bit_t
+   * @brief Virtual ADC output resolution bit depths (encoded as right-shift counts).
+   * @note Virtual resolution can exceed physical ADC resolution when LPF is enabled.
    */
   typedef enum {
-    RES_BIT12 = 19, ///< 12-bit resolution
-    RES_BIT13 = 18, ///< 13-bit resolution
-    RES_BIT14 = 17, ///< 14-bit resolution
-    RES_BIT15 = 16, ///< 15-bit resolution
-    RES_BIT16 = 15, ///< 16-bit resolution
+    RES_BIT12 = 19, ///< 12-bit resolution (right-shift by 19)
+    RES_BIT13 = 18, ///< 13-bit resolution (right-shift by 18)
+    RES_BIT14 = 17, ///< 14-bit resolution (right-shift by 17)
+    RES_BIT15 = 16, ///< 15-bit resolution (right-shift by 16)
+    RES_BIT16 = 15, ///< 16-bit resolution (right-shift by 15)
   } bit_t;
 
   /**
-   * @brief Struct representing the configuration and state of an ADC channel.
+   * @struct channel_t
+   * @brief Runtime state and configuration for a single registered ADC channel.
    */
   typedef struct {
-    int32_t result;   ///< The last converted and filtered ADC result.
-    lpfLv_t lpfLevel; ///< The Low Pass Filter level applied to this channel.
-    bit_t bit;        ///< The resolution bit depth config for this channel.
+    int32_t result;   ///< Accumulated and filtered raw ADC conversion value.
+    lpfLv_t lpfLevel; ///< Low Pass Filter level applied to this channel.
+    bit_t bit;        ///< Output resolution shift configuration for this channel.
   } channel_t;
 
   /**
-   * @brief Initializes the ADC device.
-   * @details This function only initializes the internal driver states and
-   * allocates memory. The ADC hardware is not fully activated or enabled yet.
-   *
-   * @param[in] numOfChannel The number of ADC channels to operate. Memory for
-   * channel configurations will be dynamically allocated from the heap.
-   * @return error_t Returns an error code (ERROR_NONE on success).
+   * @brief Initializes the ADC device and allocates internal channel storage.
+   * @param[in] numOfChannel Number of ADC channels to operate (allocated from heap).
+   * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+   * @note This call prepares internal driver state and memory; conversions do not
+   *       begin until `convert(true)` is invoked.
    */
   virtual error_t initialize(uint8_t numOfChannel) = 0;
 
   /**
-   * @brief Adds and registers an ADC input channel.
-   * @details Registers one input channel with a specific Low Pass Filter level
-   * and resolution. Each channel must be added individually.
-   *
-   * @param[in] ch The hardware ADC channel number to register.
-   * @param[in] lpflv The Low Pass Filter level for the channel.
-   * @param[in] bit The virtual resolution bit depth for the channel.
-   * @return error_t Returns an error code (ERROR_NONE on success).
+   * @brief Registers a hardware ADC input channel with its filter and resolution settings.
+   * @param[in] ch Hardware ADC channel number to register.
+   * @param[in] lpflv Low Pass Filter level for the channel.
+   * @param[in] bit Virtual output resolution bit depth for the channel.
+   * @return `error_t::ERROR_NONE` on success, or an error code if full or invalid.
+   * @pre `initialize()` must have been called to allocate channel slots.
    */
   virtual error_t add(uint8_t ch, lpfLv_t lpflv, bit_t bit) = 0;
 
   /**
-   * @brief Starts or stops the ADC conversions.
-   *
-   * @param[in] en If true, starts the ADC conversion loop. If false, stops it.
-   * @return error_t Returns an error code (ERROR_NONE on success).
+   * @brief Starts or stops continuous ADC conversions.
+   * @param[in] en True to start conversions, false to stop them.
+   * @return `error_t::ERROR_NONE` on success, or an error code on failure.
    */
   virtual error_t convert(bool en) = 0;
 
   /**
-   * @brief Gets the conversion result of a registered channel by its
-   * registration index.
-   *
-   * @param[in] index The registration index of the channel (ranging from 0 to
-   * numOfChannel - 1).
-   * @return int32_t The ADC conversion result.
+   * @brief Gets the scaled conversion result of a registered channel by registration index.
+   * @param[in] index Registration index of the channel (`0` to `mChCount - 1`).
+   * @return Scaled ADC conversion result, or `-1` if `index` is out of range.
    */
   int32_t getResult(uint8_t index);
 
   /**
-   * @brief Constructor for the Adc class.
-   *
-   * @param[in] drvSetup The base driver setup configuration.
+   * @brief Constructs an Adc driver instance.
+   * @param[in] drvSetup Base `Drv` hardware setup configuration.
    */
   Adc(const Drv::setup_t drvSetup);
 
 protected:
-  channel_t *mChannel; ///< Pointer to the array of registered channels.
+  channel_t *mChannel; ///< Pointer to the dynamically allocated array of registered channels.
   uint8_t
-      mConvertingIndex; ///< The index of the channel currently being converted.
-  uint8_t mChCount;     ///< The number of currently registered channels.
-  uint8_t mMaxChCount;  ///< The maximum number of channels allowed (set during
-                        ///< initialization).
+      mConvertingIndex; ///< Index of the channel currently undergoing conversion.
+  uint8_t mChCount;     ///< Number of currently registered channels.
+  uint8_t mMaxChCount;  ///< Maximum number of channels allocated during initialization.
 
   /**
-   * @brief Dynamically allocates memory for the channel configurations.
-   *
-   * @param[in] numOfCh The number of channels to allocate memory for.
-   * @return error_t Returns an error code (ERROR_NONE on success).
+   * @brief Dynamically allocates memory for the channel configuration array.
+   * @param[in] numOfCh Number of channel entries to allocate.
+   * @return `error_t::ERROR_NONE` on success, or `error_t::MALLOC_FAILED` if allocation fails.
    */
   error_t malloc(uint8_t numOfCh);
 };

@@ -9,14 +9,21 @@
 
 /**
  * @file drv_Canfd.cpp
- * @brief Generic CAN FD (Controller Area Network Flexible Data-Rate) driver source file.
+ * @details Implementation of the generic `CanFd` base driver constructor and the
+ *          ISO 11898-1 CAN FD DLC-to-byte-length lookup table.
  */
 
 /**
- * @brief Table mapping DLC (Data Length Code) values (0-15) to payload size in bytes.
+ * @details Maps 4-bit CAN FD DLC values (`0..15`) to their corresponding payload byte lengths
+ *          (`0..8, 12, 16, 20, 24, 32, 48, 64`).
+ * @see dlc_t
  */
 const uint8_t CanFd::mDlcTable[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
 
+/**
+ * @details Forwards `drvSetup` directly to the `Can` base class constructor.
+ * @see Can::Can(const Drv::setup_t)
+ */
 CanFd::CanFd(const Drv::setup_t drvSetup) : Can(drvSetup)
 {
 }

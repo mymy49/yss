@@ -13,103 +13,93 @@
 
 /**
  * @file Quadspi.h
- * @brief Quad-SPI (QSPI) driver class header file.
+ * @brief Quad-SPI (QSPI) base driver class header file.
+ * @author Yoon-Ki Hong
+ */
+
+/**
+ * @class Quadspi
+ * @brief Abstract base driver class for Quad-SPI (QSPI) serial flash and memory controllers.
  *
- * ### Initialization Flow
- * 1. Configure the GPIO pins related to the QSPI peripheral (CS, CLK, IO0 to IO3) as alternative functions using `Gpio::setAsAltFunc()`.
- * 2. Supply clock to the peripheral using `enableClock()`.
- * 3. Initialize the QSPI peripheral using `initialize()`.
- * 4. Configure QSPI transmission specifications (max frequency, flash capacity, clock mode) using `setSpecification()`.
+ * Inherits from `Drv` (including `Mutex` locking) and defines the portable interface for
+ * single-, dual-, and quad-wire SPI transactions with configurable bit widths (8–32 bits),
+ * bit order, byte reordering, and per-device clock specifications.
  *
- * ### Initialization Example
+ * ### Initialization & Transfer Example
  * @code
- * // Configure target pins for QSPI function
  * gpioA.setAsAltFunc(6, Gpio::PA6_QUADSPI_CLK);
  * gpioA.setAsAltFunc(7, Gpio::PA7_QUADSPI_CS);
  * gpioB.setAsAltFunc(0, Gpio::PB0_QUADSPI_IO0);
  * gpioB.setAsAltFunc(1, Gpio::PB1_QUADSPI_IO1);
  * gpioB.setAsAltFunc(2, Gpio::PB2_QUADSPI_IO2);
  * gpioB.setAsAltFunc(3, Gpio::PB3_QUADSPI_IO3);
- * 
- * qspi.enableClock(); // Supply clock
- * 
- * Quadspi::config_t qspiConfig = {
- *     Quadspi::MODE_MAIN // Master mode
- * };
+ *
+ * qspi.enableClock();
+ * const Quadspi::config_t qspiConfig = { Quadspi::MODE_MAIN };
  * qspi.initialize(qspiConfig);
- * 
- * Quadspi::specification_t qspiSpec = {
- *     50000000,                  // maxFrequency 50 MHz
- *     16 * 1024 * 1024,          // capacity 16 MB
- *     Quadspi::CLOCK_MODE_MODE0  // Clock mode 0
+ *
+ * const Quadspi::specification_t qspiSpec = {
+ *     50000000,                 // 50 MHz max clock
+ *     16 * 1024 * 1024,         // 16 MB capacity
+ *     Quadspi::CLOCK_MODE_MODE0 // CPOL=0, CPHA=0
  * };
  * qspi.setSpecification(qspiSpec);
- * @endcode
  *
- * ### Transmission/Reception Flow
- * 1. Formulate the `dataform_t` struct specifying transaction bus width & direction (`bitWidthDir_t`), data width, MSB/LSB order, and byte reordering.
- * 2. Call `transmit()` for write-only single-word output, or `transfer()` for bidirectional/read/write single-word or block transfers.
- *
- * ### Transmission Example
- * @code
- * Quadspi::dataform_t df = {
- *     Quadspi::BIT_WIDTH_DIR_WRITE_QUAD, // bitWidthDir
- *     Quadspi::DATA_WIDTH_8BIT,          // dataWidth
- *     Quadspi::BIT_ORDER_MSB,            // bitOrder
- *     Quadspi::BYTE_REORDER_DISABLE      // byteReorder
+ * static const Quadspi::dataform_t df = {
+ *     Quadspi::BIT_WIDTH_DIR_WRITE_QUAD,
+ *     Quadspi::DATA_WIDTH_8BIT,
+ *     Quadspi::BIT_ORDER_MSB,
+ *     Quadspi::BYTE_REORDER_DISABLE
  * };
- * 
- * uint8_t writeCmd = 0x02; // Page Program Command
- * qspi.transmit(df, writeCmd);
+ * qspi.transmit(df, 0x02);
  * @endcode
- */
-
-/**
- * @class Quadspi
- * @brief Driver class for the Quad-SPI (QSPI) peripheral interface.
+ *
+ * @author Yoon-Ki Hong
  */
 class Quadspi : public Drv
 {
 public :
 	/**
-	 * @brief Enumeration for QSPI operating mode.
+	 * @enum mode_t
+	 * @brief Operating role of the QSPI controller.
 	 */
 	typedef enum
 	{
-		MODE_MAIN = 0, ///< Master (main) mode: the QSPI controller drives the clock.
-		MODE_SUB       ///< Slave (sub) mode: clock is provided by an external master.
+		MODE_MAIN = 0, ///< Master (main) mode: the QSPI controller drives the serial clock.
+		MODE_SUB       ///< Slave (sub) mode: clock is supplied by an external master.
 	}mode_t;
 
 	/**
-	 * @brief Enumeration for QSPI clock polarity mode.
-	 * @details Selects the idle state and capture edge of the QSPI serial clock.
+	 * @enum clockMode_t
+	 * @brief QSPI serial clock polarity (CPOL) and phase (CPHA) modes.
 	 */
 	typedef enum
 	{
-		CLOCK_MODE_MODE0 = 0, ///< Clock idles Low;  data sampled on rising edge  (CPOL=0, CPHA=0)
-		CLOCK_MODE_MODE1,     ///< Clock idles Low;  data sampled on falling edge (CPOL=0, CPHA=1)
+		CLOCK_MODE_MODE0 = 0, ///< Clock idles Low; data sampled on rising edge (CPOL=0, CPHA=0)
+		CLOCK_MODE_MODE1,     ///< Clock idles Low; data sampled on falling edge (CPOL=0, CPHA=1)
 		CLOCK_MODE_MODE2,     ///< Clock idles High; data sampled on falling edge (CPOL=1, CPHA=0)
-		CLOCK_MODE_MODE3,     ///< Clock idles High; data sampled on rising edge  (CPOL=1, CPHA=1)
+		CLOCK_MODE_MODE3,     ///< Clock idles High; data sampled on rising edge (CPOL=1, CPHA=1)
 	}clockMode_t;
 
 	/**
-	 * @brief Enumeration for active data line bus width, duplex mode, and transfer direction.
+	 * @enum bitWidthDir_t
+	 * @brief Active data line width, duplex mode, and transfer direction per transaction.
 	 */
 	typedef enum
 	{
-		BIT_WIDTH_DIR_FULL_SINGLE = 0,     ///< Single-bit (1-wire) full-duplex simultaneous transmit and receive (standard SPI).
-		BIT_WIDTH_DIR_HALF_READ_SINGLE,    ///< Single-bit (1-wire) half-duplex receive (read-only) mode.
-		BIT_WIDTH_DIR_HALF_WRITE_SINGLE,   ///< Single-bit (1-wire) half-duplex transmit (write-only) mode.
-		BIT_WIDTH_DIR_FULL_DOUBLE,         ///< Dual-bit (2-wire) full-duplex mode.
-		BIT_WIDTH_DIR_HALF_READ_DOUBLE,    ///< Dual-bit (2-wire) half-duplex receive (read-only) mode.
-		BIT_WIDTH_DIR_HALF_WRITE_DOUBLE,   ///< Dual-bit (2-wire) half-duplex transmit (write-only) mode.
-		BIT_WIDTH_DIR_READ_QUAD,           ///< Quad-bit (4-wire) receive (read-only) mode.
-		BIT_WIDTH_DIR_WRITE_QUAD           ///< Quad-bit (4-wire) transmit (write-only) mode.
+		BIT_WIDTH_DIR_FULL_SINGLE = 0,     ///< Single-wire full-duplex simultaneous TX/RX (standard SPI).
+		BIT_WIDTH_DIR_HALF_READ_SINGLE,    ///< Single-wire half-duplex receive (read-only).
+		BIT_WIDTH_DIR_HALF_WRITE_SINGLE,   ///< Single-wire half-duplex transmit (write-only).
+		BIT_WIDTH_DIR_FULL_DOUBLE,         ///< Dual-wire full-duplex mode.
+		BIT_WIDTH_DIR_HALF_READ_DOUBLE,    ///< Dual-wire half-duplex receive (read-only).
+		BIT_WIDTH_DIR_HALF_WRITE_DOUBLE,   ///< Dual-wire half-duplex transmit (write-only).
+		BIT_WIDTH_DIR_READ_QUAD,           ///< Quad-wire receive (read-only).
+		BIT_WIDTH_DIR_WRITE_QUAD           ///< Quad-wire transmit (write-only).
 	}bitWidthDir_t;
 
 	/**
-	 * @brief Enumeration for the number of data bits per QSPI transaction frame.
-	 * @details Selects how many bits are transferred in a single QSPI frame (8 to 32 bits).
+	 * @enum dataWidth_t
+	 * @brief Number of data bits per QSPI transaction frame (8 to 32 bits).
 	 */
 	typedef enum
 	{
@@ -141,7 +131,8 @@ public :
 	}dataWidth_t;
 
 	/**
-	 * @brief Enumeration for the bit transmission order within a data frame.
+	 * @enum bitOrder_t
+	 * @brief Bit shift order within each QSPI data frame.
 	 */
 	typedef enum
 	{
@@ -150,22 +141,19 @@ public :
 	}bitOrder_t;
 
 	/**
-	 * @brief Enumeration for byte reordering (endianness swap) of multi-byte transfers.
+	 * @enum byteReorder_t
+	 * @brief Hardware byte-order swapping option for multi-byte frames.
 	 */
 	typedef enum
 	{
-		BYTE_REORDER_DISABLE = 0, ///< No byte reordering; data is transmitted in memory order
-		BYTE_REORDER_ENABLE       ///< Byte order is reversed (big-endian ↔ little-endian swap)
+		BYTE_REORDER_DISABLE = 0, ///< No byte reordering; bytes are transferred in memory order
+		BYTE_REORDER_ENABLE       ///< Byte order is reversed (endianness swap)
 	}byteReorder_t;
 
 	/**
 	 * @struct specification_t
-	 * @brief Device-level QSPI flash/memory specification.
-	 *
-	 * @details
-	 * Used with `setSpecification()` to inform the driver about the capabilities
-	 * and constraints of the connected QSPI device. Must be called once after
-	 * `initialize()` before any data transfer operations.
+	 * @brief Device-level QSPI flash/memory clock and capacity specification.
+	 * @note Pass to `setSpecification()` after `initialize()` and whenever switching target devices.
 	 */
 	typedef struct 
 	{
@@ -176,13 +164,9 @@ public :
 
 	/**
 	 * @struct dataform_t
-	 * @brief Per-transaction data format specification for QSPI transfers.
-	 *
-	 * @details
-	 * Passed to `transmit()` or `transfer()` to specify how bits are sent/received
-	 * in that particular transaction (bus width and direction, data width, bit order,
-	 * byte reorder). Different phases of a command (e.g., single-wire opcode followed
-	 * by quad-wire data) require different `dataform_t` configurations.
+	 * @brief Per-transaction data framing configuration for QSPI transfers.
+	 * @note Different phases of a flash command (e.g., 1-wire opcode followed by 4-wire data)
+	 *       each pass an appropriate `dataform_t` instance.
 	 */
 	typedef struct 
 	{
@@ -198,26 +182,21 @@ public :
 	 */
 	typedef struct
 	{
-		mode_t mode; ///< QSPI operating mode: master (MODE_MAIN) or slave (MODE_SUB).
+		mode_t mode; ///< QSPI operating mode (`MODE_MAIN` or `MODE_SUB`).
 	}config_t;
 
 	/**
 	 * @brief Initializes the QSPI peripheral.
-	 *
 	 * @param[in] config One-time initialization configuration.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
 	 */
 	virtual error_t initialize(config_t config) = 0;
 
 	/**
 	 * @brief Applies the device-level QSPI specification (max frequency, capacity, clock mode).
-	 *
-	 * @details
-	 * Must be called after `initialize()` and before any data transfer.
-	 * Different devices on the same bus may require different specifications.
-	 *
 	 * @param[in] spec Reference to the device specification structure.
-	 * @return error_t Returns ERROR_NONE on success.
+	 * @return `error_t::ERROR_NONE` on success, or an error code on failure.
+	 * @pre Must be called after `initialize()` and before any data transfers.
 	 */
 	virtual error_t setSpecification(const specification_t &spec) = 0;
 

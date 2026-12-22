@@ -10,15 +10,15 @@
 #include <yss/scheduler.h>
 
 /**
- * @brief Constructor for the Watchdog base class.
- * @details Initializes the base `Drv` class with the provided driver setup
- * configuration. This constructor is called by target-specific derived classes
- * (e.g., `NuvotonWdt`) to initialize the common driver infrastructure, such
- * as clock and interrupt management.
- *
- * @param[in] drvSetup The base driver setup configuration structure,
- *                     containing pointers to clock, interrupt, and reset
- *                     handler functions.
+ * @file drv_Watchdog.cpp
+ * @details Implementation of the generic `Watchdog` base driver constructor.
+ */
+
+/**
+ * @details Forwards `drvSetup` directly to the `Drv` base class constructor so derived
+ *          watchdog drivers (e.g., `NuvotonWdt`) inherit standard clock, interrupt, and
+ *          reset control hooks.
+ * @see Drv::Drv(const setup_t &)
  */
 Watchdog::Watchdog(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {

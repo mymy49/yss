@@ -5,12 +5,7 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
-/**
- * @file yss_FileSystem.cpp
- * @brief Implementation of the abstract `FileSystem` base class utilities.
- * @author Yoon-Ki Hong
- * @date 2026-12-20
- */
+// Implementation of the abstract FileSystem base class utilities.
 
 #include <yss/FileSystem.h>
 #include <yss/error.h>
@@ -18,9 +13,7 @@
 /**
  * @details Initializes partition metadata members to zero, binds the target `MassStorage`
  *          device pointer, and allocates a 512-byte heap sector buffer.
- * @see FileSystem::~FileSystem, FileSystem::checkMbr
- * @todo none
- * @bug none
+ * @see FileSystem::~FileSystem(), FileSystem::checkMbr()
  */
 FileSystem::FileSystem(MassStorage &storage)
 {
@@ -34,9 +27,7 @@ FileSystem::FileSystem(MassStorage &storage)
 
 /**
  * @details Releases the 512-byte sector buffer allocated in the constructor.
- * @see FileSystem::FileSystem
- * @todo none
- * @bug none
+ * @see FileSystem::FileSystem()
  */
 FileSystem::~FileSystem(void)
 {
@@ -49,20 +40,18 @@ FileSystem::~FileSystem(void)
  *          4 partition table entries starting at offset `0x1BE` to extract the first active
  *          partition's type, starting LBA (`mFirstSector`), and sector count (`mNumOfSector`)
  *          using alignment-safe little-endian byte assembly.
- * @see MassStorage::read, FileSystem::getSectorBuffer
- * @todo none
- * @bug none
+ * @see MassStorage::read(), FileSystem::getSectorBuffer()
  */
 error_t FileSystem::checkMbr(void)
 {
 	uint8_t *buf;
 	error_t result;
 	
-	// Ensure the 512-byte sector buffer allocation succeeded
+	// Ensure the 512-byte sector buffer allocation succeeded.
 	if(mSectorBuffer == nullptr)
 		return error_t::MALLOC_FAILED;
 	
-	// Read MBR sector (LBA 0) while holding the storage mutex
+	// Read MBR sector (LBA 0) while holding the storage mutex.
 	mStorage->lock();
 	result = mStorage->read(0, mSectorBuffer);
 	mStorage->unlock();
@@ -70,17 +59,17 @@ error_t FileSystem::checkMbr(void)
 	if(result != error_t::ERROR_NONE)
 		return result;
 
-	// Verify standard MBR boot signature (0x55, 0xAA at offsets 510..511)
+	// Verify standard MBR boot signature (0x55, 0xAA at offsets 510..511).
 	if(mSectorBuffer[0x1FE] != 0x55 || mSectorBuffer[0x1FF] != 0xAA)
 		return error_t::SIGNATURE;
 
-	// Inspect the 4 primary partition entries (16 bytes each starting at offset 0x1BE)
+	// Inspect the 4 primary partition entries (16 bytes each starting at offset 0x1BE).
 	for(int32_t  i=0;i<4;i++)
 	{
 		buf = &mSectorBuffer[0x1BE + 0x10 * i];
 		if(buf[4])
 		{
-			// Extract partition type, starting LBA, and total sector count (little-endian, unaligned-safe)
+			// Extract partition type, starting LBA, and total sector count (little-endian, unaligned-safe).
 			mPartitionType = buf[4];
 			mFirstSector = buf[8]
 			             | ((uint32_t)buf[9] << 8)
@@ -102,16 +91,14 @@ error_t FileSystem::checkMbr(void)
  * @details Decodes a single 16-bit little-endian UTF-16 code unit from `utf16` without
  *          unaligned half-word reads and packs its 1-byte, 2-byte, or 3-byte UTF-8
  *          representation into the returned integer.
- * @see FileSystem::countUtf8Char
- * @todo none
- * @bug none
+ * @see FileSystem::countUtf8Char()
  */
 int32_t  FileSystem::translateUtf16ToUtf8(void *utf16)
 {
 	if(utf16 == nullptr)
 		return 0;
 
-	// Read 16-bit little-endian UTF-16 safely without unaligned access
+	// Read 16-bit little-endian UTF-16 safely without unaligned access.
 	const uint8_t *p = (const uint8_t*)utf16;
 	uint32_t ch = p[0] | ((uint32_t)p[1] << 8);
 	uint32_t utf8;
@@ -139,9 +126,7 @@ int32_t  FileSystem::translateUtf16ToUtf8(void *utf16)
 /**
  * @details Iterates through a null-terminated UTF-8 byte string and counts Unicode
  *          code points by incrementing only on non-continuation bytes (`(b & 0xC0) != 0x80`).
- * @see FileSystem::translateUtf16ToUtf8
- * @todo none
- * @bug none
+ * @see FileSystem::translateUtf16ToUtf8()
  */
 int32_t  FileSystem::countUtf8Char(void *utf8)
 {
@@ -153,7 +138,7 @@ int32_t  FileSystem::countUtf8Char(void *utf8)
 
 	while(*src)
 	{
-		// Count only leading bytes (skip UTF-8 continuation bytes 10xxxxxx)
+		// Count only leading bytes (skip UTF-8 continuation bytes 10xxxxxx).
 		if((*src & 0xC0) != 0x80)
 			count++;
 
@@ -165,9 +150,7 @@ int32_t  FileSystem::countUtf8Char(void *utf8)
 
 /**
  * @details Returns the internal 512-byte sector buffer pointer for derived file system classes.
- * @see FileSystem::FileSystem, FileSystem::checkMbr
- * @todo none
- * @bug none
+ * @see FileSystem::FileSystem(), FileSystem::checkMbr()
  */
 void* FileSystem::getSectorBuffer(void)
 {

@@ -7,6 +7,11 @@
 
 #include <hal/Memory.h>
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint8_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>` (`getSize() > addr + sizeof(uint8_t)`), rejecting valid access at the final byte (`addr + sizeof(T) == getSize()`).
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, uint8_t src)
 {
 	error_t rt;
@@ -24,6 +29,11 @@ error_t Memory::write(uint32_t addr, uint8_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int8_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, int8_t src)
 {
 	error_t rt;
@@ -41,6 +51,11 @@ error_t Memory::write(uint32_t addr, int8_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint16_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, uint16_t src)
 {
 	error_t rt;
@@ -58,6 +73,11 @@ error_t Memory::write(uint32_t addr, uint16_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int16_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, int16_t src)
 {
 	error_t rt;
@@ -75,6 +95,11 @@ error_t Memory::write(uint32_t addr, int16_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint32_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, uint32_t src)
 {
 	error_t rt;
@@ -92,6 +117,11 @@ error_t Memory::write(uint32_t addr, uint32_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int32_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, int32_t src)
 {
 	error_t rt;
@@ -109,6 +139,11 @@ error_t Memory::write(uint32_t addr, int32_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(float)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, float src)
 {
 	error_t rt;
@@ -126,6 +161,11 @@ error_t Memory::write(uint32_t addr, float src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(double)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, double src)
 {
 	error_t rt;
@@ -143,6 +183,11 @@ error_t Memory::write(uint32_t addr, double src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint64_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, uint64_t src)
 {
 	error_t rt;
@@ -160,6 +205,11 @@ error_t Memory::write(uint32_t addr, uint64_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int64_t)` against `getSize()` and delegates to `writeBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::writeBytes(), Memory::getSize()
+ */
 error_t Memory::write(uint32_t addr, int64_t src)
 {
 	error_t rt;
@@ -177,6 +227,11 @@ error_t Memory::write(uint32_t addr, int64_t src)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint8_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, uint8_t &des)
 {
 	error_t rt;
@@ -194,6 +249,11 @@ error_t Memory::read(uint32_t addr, uint8_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int8_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, int8_t &des)
 {
 	error_t rt;
@@ -211,6 +271,11 @@ error_t Memory::read(uint32_t addr, int8_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint16_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, uint16_t &des)
 {
 	error_t rt;
@@ -228,6 +293,11 @@ error_t Memory::read(uint32_t addr, uint16_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int16_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, int16_t &des)
 {
 	error_t rt;
@@ -245,6 +315,11 @@ error_t Memory::read(uint32_t addr, int16_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint32_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, uint32_t &des)
 {
 	error_t rt;
@@ -262,6 +337,11 @@ error_t Memory::read(uint32_t addr, uint32_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int32_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, int32_t &des)
 {
 	error_t rt;
@@ -280,6 +360,11 @@ error_t Memory::read(uint32_t addr, int32_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(float)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, float &des)
 {
 	error_t rt;
@@ -298,6 +383,11 @@ error_t Memory::read(uint32_t addr, float &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(double)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, double &des)
 {
 	error_t rt;
@@ -316,6 +406,11 @@ error_t Memory::read(uint32_t addr, double &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(uint64_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, uint64_t &des)
 {
 	error_t rt;
@@ -334,6 +429,11 @@ error_t Memory::read(uint32_t addr, uint64_t &des)
 	return rt;
 }
 
+/**
+ * @details Bounds-checks `addr + sizeof(int64_t)` against `getSize()` and delegates to `readBytes()`.
+ * @bug Uses strict `>`, rejecting valid access ending exactly at `getSize()`.
+ * @see Memory::readBytes(), Memory::getSize()
+ */
 error_t Memory::read(uint32_t addr, int64_t &des)
 {
 	error_t rt;

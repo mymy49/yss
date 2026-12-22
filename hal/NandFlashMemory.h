@@ -13,15 +13,16 @@
 /**
  * @file NandFlashMemory.h
  * @brief Abstract Hardware Abstraction Layer (HAL) base class for NAND flash memory devices.
+ * @author Yoon-Ki Hong
  */
 
 /**
  * @class NandFlashMemory
  * @brief Abstract HAL base class providing common NAND flash management, caching, and bad-block tracking.
- *
- * @details
+ * @author Yoon-Ki Hong
+ * @note
  * `NandFlashMemory` defines the device-independent interface and shared housekeeping logic for
- * NAND flash memory devices in the yss OS HAL layer. During initialization (`initializeNandFlashMemory()`),
+ * NAND flash memory devices in the YSS OS HAL layer. During initialization (`initializeNandFlashMemory()`),
  * it resets the flash device, verifies the JEDEC ID against the derived driver's expected ID, allocates
  * internal page, spare, and bad-block bitmap buffers, and scans page 0 and page 1 spare areas of every
  * block to build a bad-block table.

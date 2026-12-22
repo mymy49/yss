@@ -5,6 +5,12 @@
  * See the file "LICENSE" in the main directory of this archive for more details.
  */
 
+/**
+ * @file scheduler.h
+ * @brief Thread, one-shot trigger, and inter-core semaphore scheduler interfaces for YSS OS.
+ * @author Yoon-Ki Hong
+ */
+
 #ifndef YSS_THREAD__H_
 #define YSS_THREAD__H_
 
@@ -12,305 +18,288 @@
 #include <yss/Mutex.h>
 #include <yss/error.h>
 
-typedef int32_t		threadId_t;
+typedef int32_t		threadId_t; ///< Signed identifier for a scheduler-managed thread slot.
 
+/**
+ * @namespace thread
+ * @brief Thread creation, synchronization, signaling, delay, and context-switching APIs.
+ * @author Yoon-Ki Hong
+ */
 namespace thread
 {
 	/**
-	 * @brief Create a new thread with the specified entry function, parameter, and stack size.
-	 *
-	 * @details Allocates a scheduler slot and stack memory, then constructs the initial
-	 *          ARM exception frame so that the first PendSV context switch resumes
-	 *          execution at @p func with @p var in R0.
-	 *          On FPU-enabled cores the frame includes space for S0-S15 (saved by hardware)
-	 *          and S16-S31 (managed manually); the EXC_RETURN value 0xFFFFFFFD selects
-	 *          Thread mode with PSP.
-	 *
-	 * @param func Thread entry point that receives one void* parameter.
-	 * @param var Parameter passed to the thread entry point.
-	 * @param stackSize Stack size in bytes for the new thread.
-	 * @param signalLock If true, the new thread is not eligible to receive signal() calls.
-	 * @return Thread ID on success, or -1 on failure.
+	 * @brief Create a new thread with an entry function, argument pointer, and stack size.
+	 * @param[in] func Thread entry point receiving a single `void*` argument.
+	 * @param[in] var Argument pointer passed to @p func in R0/X0.
+	 * @param[in] stackSize Requested stack size in bytes (aligned up and validated against `MIN_STACK_SIZE`).
+	 * @param[in] signalLock If `true`, external `signal()` calls to this thread are rejected.
+	 * @return Assigned positive thread ID on success, or `-1` on failure.
+	 * @author Yoon-Ki Hong
 	 */
 	threadId_t add(void (*func)(void *), void *var, int32_t stackSize, bool signalLock = false);
 
 	/**
-	 * @brief Create a new thread while initializing additional registers r8-r12.
-	 *
-	 * @details Identical to the basic add() overload, but also places caller-supplied values
-	 *          for R8-R12 into the initial software-saved register area of the exception frame.
-	 *          This is used when the thread entry function reads those registers on startup
-	 *          (e.g., when a single entry stub dispatches to different handlers based on R8-R12).
-	 *
-	 * @param func Thread entry point that receives one void* parameter.
-	 * @param var Parameter passed to the thread entry point.
-	 * @param stackSize Stack size in bytes for the new thread.
-	 * @param r8 Initial r8 register value on thread startup.
-	 * @param r9 Initial r9 register value on thread startup.
-	 * @param r10 Initial r10 register value on thread startup.
-	 * @param r11 Initial r11 register value on thread startup.
-	 * @param r12 Initial r12 register value on thread startup.
-	 * @param signalLock If true, the new thread is not eligible to receive signal() calls.
-	 * @return Thread ID on success, or -1 on failure.
+	 * @brief Create a new thread while preloading initial registers R8-R12.
+	 * @param[in] func Thread entry point receiving a single `void*` argument.
+	 * @param[in] var Argument pointer passed to @p func in R0/X0.
+	 * @param[in] stackSize Requested stack size in bytes.
+	 * @param[in] r8 Initial value loaded into R8 on thread startup.
+	 * @param[in] r9 Initial value loaded into R9 on thread startup.
+	 * @param[in] r10 Initial value loaded into R10 on thread startup.
+	 * @param[in] r11 Initial value loaded into R11 on thread startup.
+	 * @param[in] r12 Initial value loaded into R12 on thread startup.
+	 * @param[in] signalLock If `true`, external `signal()` calls to this thread are rejected.
+	 * @return Assigned positive thread ID on success, or `-1` on failure.
+	 * @author Yoon-Ki Hong
 	 */
 	threadId_t add(void (*func)(void *), void *var, int32_t stackSize, void *r8, void *r9, void *r10, void *r11, void *r12, bool signalLock = false);
 
 	/**
 	 * @brief Create a new parameterless thread.
-	 *
-	 * @details Casts @p func to a void*(void*) signature and passes nullptr as the argument,
-	 *          then delegates to the primary add() overload.
-	 *
-	 * @param func Entry point for the new thread.
-	 * @param stackSize Stack size in bytes for the new thread.
-	 * @param signalLock If true, the new thread is not eligible to receive signal() calls.
-	 * @return Thread ID on success, or -1 on failure.
+	 * @param[in] func Parameterless entry point for the new thread.
+	 * @param[in] stackSize Requested stack size in bytes.
+	 * @param[in] signalLock If `true`, external `signal()` calls to this thread are rejected.
+	 * @return Assigned positive thread ID on success, or `-1` on failure.
+	 * @author Yoon-Ki Hong
 	 */
 	threadId_t add(void (*func)(void), int32_t stackSize, bool signalLock = false);
 
 	/**
-	 * @brief Create a new parameterless thread and preload registers r8-r12.
-	 *
-	 * @details Casts @p func to a void*(void*) signature and passes nullptr as the argument,
-	 *          then delegates to the register-preloaded add() overload.
-	 *
-	 * @param func Entry point for the new thread.
-	 * @param stackSize Stack size in bytes for the new thread.
-	 * @param r8 Initial r8 register value on thread startup.
-	 * @param r9 Initial r9 register value on thread startup.
-	 * @param r10 Initial r10 register value on thread startup.
-	 * @param r11 Initial r11 register value on thread startup.
-	 * @param r12 Initial r12 register value on thread startup.
-	 * @param signalLock If true, the new thread is not eligible to receive signal() calls.
-	 * @return Thread ID on success, or -1 on failure.
+	 * @brief Create a new parameterless thread while preloading registers R8-R12.
+	 * @param[in] func Parameterless entry point for the new thread.
+	 * @param[in] stackSize Requested stack size in bytes.
+	 * @param[in] r8 Initial value loaded into R8 on thread startup.
+	 * @param[in] r9 Initial value loaded into R9 on thread startup.
+	 * @param[in] r10 Initial value loaded into R10 on thread startup.
+	 * @param[in] r11 Initial value loaded into R11 on thread startup.
+	 * @param[in] r12 Initial value loaded into R12 on thread startup.
+	 * @param[in] signalLock If `true`, external `signal()` calls to this thread are rejected.
+	 * @return Assigned positive thread ID on success, or `-1` on failure.
+	 * @author Yoon-Ki Hong
 	 */
 	threadId_t add(void (*func)(void), int32_t stackSize, void *r8, void *r9, void *r10, void *r11, void *r12, bool signalLock = false);
 
 	/**
-	 * @brief Remove a thread from scheduling and free its resources.
-	 *
-	 * @details Stops the SysTick-driven context switch while the thread list is modified
-	 *          to prevent a preemption that could leave the list in an inconsistent state.
-	 *          If the target thread has a non-zero protection count (lockCnt > 0), the
-	 *          function busy-waits with yield() until the count drops to zero before
-	 *          proceeding with removal.
-	 *
-	 * @param id Reference to the thread ID to remove; set to 0 on success.
+	 * @brief Remove a thread from scheduling and free its stack and descriptor resources.
+	 * @param[in,out] id Reference to the thread ID to remove; reset to `0` on success.
+	 * @warning A thread cannot remove itself via `remove()`; return from the thread entry function instead.
+	 * @note Waits via `yield()` if the target thread is currently protected via `protect()`.
+	 * @author Yoon-Ki Hong
 	 */
 	void remove(threadId_t &id);
 
 	/**
-	 * @brief Get the current thread identifier.
-	 *
-	 * @return ID of the currently executing thread.
+	 * @brief Return the thread ID currently executing on the calling processor core.
+	 * @return Current thread identifier.
+	 * @author Yoon-Ki Hong
 	 */
 	threadId_t getCurrentThreadId(void);
 
 	/**
-	 * @brief Increase the protection count for the current thread.
-	 *
-	 * @details Disables IRQ while incrementing lockCnt so the increment is atomic.
-	 *          Any call to thread::remove() on this thread will busy-wait until
-	 *          lockCnt returns to zero.  Calls may be nested; each protect() must
-	 *          be paired with a corresponding unprotect().
+	 * @brief Increment the removal-protection counter for the currently executing thread.
+	 * @note Calls may be nested; every `protect()` must be balanced by a matching `unprotect()`.
+	 * @author Yoon-Ki Hong
 	 */
 	void protect(void);
 
 	/**
-	 * @brief Increase the protection count for the specified thread.
-	 *
-	 * @param id Thread ID to protect.
+	 * @brief Increment the removal-protection counter for the specified thread.
+	 * @param[in] id Thread ID to protect.
+	 * @author Yoon-Ki Hong
 	 */
 	void protect(threadId_t id);
 
 	/**
-	 * @brief Decrease the protection count for the current thread.
-	 *
-	 * @details Mirrors protect(). When lockCnt reaches zero the thread can be removed
-	 *          by an external caller that was blocked in thread::remove().
+	 * @brief Decrement the removal-protection counter for the currently executing thread.
+	 * @note When the protection counter reaches zero, yields so any pending `remove()` can proceed.
+	 * @author Yoon-Ki Hong
 	 */
 	void unprotect(void);
 
 	/**
-	 * @brief Decrease the protection count for the specified thread.
-	 *
-	 * @param id Thread ID to unprotect.
+	 * @brief Decrement the removal-protection counter for the specified thread.
+	 * @param[in] id Thread ID to unprotect.
+	 * @author Yoon-Ki Hong
 	 */
 	void unprotect(threadId_t id);
 
 	/**
-	 * @brief Delay the current thread for a number of milliseconds.
-	 *
-	 * @details Converts @p delayTime to microseconds, captures the absolute wake-up time,
-	 *          and then repeatedly yields until the system timer reaches or passes it.
-	 *          Yielding allows other threads to run during the wait.
-	 *
-	 * @param delayTime Delay duration in milliseconds.
+	 * @brief Delay the current thread for the specified duration in milliseconds.
+	 * @param[in] delayTime Delay duration in milliseconds.
+	 * @warning Do not call from an ISR.
+	 * @author Yoon-Ki Hong
 	 */
 	void delay(uint32_t delayTime);
 
 	/**
-	 * @brief Delay the current thread for a number of microseconds.
-	 *
-	 * @details Same as delay() but accepts a microsecond resolution argument directly,
-	 *          avoiding the multiply-by-1000 conversion.
-	 *
-	 * @param delayTime Delay duration in microseconds.
+	 * @brief Delay the current thread for the specified duration in microseconds.
+	 * @param[in] delayTime Delay duration in microseconds.
+	 * @warning Do not call from an ISR.
+	 * @author Yoon-Ki Hong
 	 */
 	void delayUs(uint32_t delayTime);
 
+	/**
+	 * @brief Clear any latched pending-signal flag on the currently executing thread.
+	 * @note Call before initiating an asynchronous operation that will signal this thread,
+	 *       ensuring `waitForSignal()` does not return early on a stale signal.
+	 * @author Yoon-Ki Hong
+	 */
 	void resetWaitingSignalPendingFlag(void);
 
 	/**
-	 * @brief Block the current thread until it is signaled or the timeout (ms) expires.
-	 *
-	 * @param timeout Maximum wait duration in milliseconds.
+	 * @brief Block the current thread until signaled or until the timeout elapses.
+	 * @param[in] timeout Maximum wait duration in milliseconds (returns immediately if `0`).
+	 * @warning Do not call from an ISR.
+	 * @author Yoon-Ki Hong
 	 */
 	void waitForSignal(uint32_t timeout);
 
 	/**
-	 * @brief Signal a thread to wake it and schedule it for execution.
-	 *
-	 * @details Places the target thread ID into the pending-signal FIFO so that the next
-	 *          PendSV context switch will resume that thread.  If the thread ID is already
-	 *          present in the queue it is moved to the tail so that repeated signals do not
-	 *          create duplicate entries but still refresh the thread's position.
-	 *          A PendSV is pended immediately after modifying the queue so the context
-	 *          switch is handled at the earliest safe opportunity.
-	 *
-	 * @param id Thread ID to signal.
-	 * @param lock If true, disables interrupts and acquires the scheduler semaphore internally.
-	 *             Set to false when calling from a context that already holds the scheduler lock.
+	 * @brief Signal a thread to wake it from `waitForSignal()` and schedule it with priority.
+	 * @param[in] id Target thread ID to signal.
+	 * @param[in] lock If `true`, disables interrupts and acquires the scheduler semaphore internally;
+	 *                 pass `false` only when the caller already holds the scheduler lock.
+	 * @note Safe to call from both thread and ISR contexts (with `lock = true`).
+	 * @author Yoon-Ki Hong
 	 */
 	void signal(threadId_t id, bool lock = true);
 
 extern "C"
 {
 	/**
-	 * @brief Yield execution to allow a context switch.
-	 *
-	 * @details Writing SCB_ICSR_PENDSVSET to ICSR (or sending SGI0 on Cortex-A35) pends a context
-	 *          switch exception. Because it is configured at the lowest interrupt priority it will
-	 *          only run after all higher-priority ISRs complete, making it safe to call from
-	 *          both thread and interrupt context.
+	 * @brief Voluntarily yield the remaining time slice and request a context switch.
+	 * @note Safe to call from thread context; triggers PendSV (Cortex-M) or SGI0 (Cortex-A35).
+	 * @author Yoon-Ki Hong
 	 */
 	void yield(void);
 }
 }
 
-typedef int32_t		triggerId_t;
+typedef int32_t		triggerId_t; ///< Signed identifier for a scheduler-managed one-shot trigger slot.
 
+/**
+ * @namespace trigger
+ * @brief One-shot trigger task registration, execution, protection, and removal APIs.
+ * @author Yoon-Ki Hong
+ */
 namespace trigger
 {
 	/**
-	 * @brief Create a new trigger task with a parameter.
-	 *
-	 * @details A trigger differs from a normal thread in that its able flag is initially
-	 *          false.  The slot is reserved and the stack is allocated, but the initial
-	 *          exception frame is NOT built here; it is constructed on each call to
-	 *          trigger::run() so the trigger function always starts from the beginning.
-	 *
-	 * @param func Trigger entry function that receives one void* parameter.
-	 * @param var Parameter passed to the trigger entry function.
-	 * @param stackSize Stack size in bytes for the trigger task.
-	 * @return Trigger ID on success, or -1 on failure.
+	 * @brief Register a new one-shot trigger task with an argument pointer.
+	 * @param[in] func Trigger entry function receiving a single `void*` argument.
+	 * @param[in] var Argument pointer passed to @p func on each trigger run.
+	 * @param[in] stackSize Stack size in bytes to allocate for the trigger task.
+	 * @return Assigned positive trigger ID on success, or `-1` on failure.
+	 * @note Newly registered triggers remain dormant until `trigger::run()` is called.
+	 * @author Yoon-Ki Hong
 	 */
 	triggerId_t add(void (*func)(void *), void *var, int32_t stackSize);
 
 	/**
-	 * @brief Create a new parameterless trigger task.
-	 *
-	 * @details Casts the parameterless function pointer to void*(void*) and passes nullptr
-	 *          for the argument, then delegates to the primary trigger::add().
-	 *
-	 * @param func Trigger entry function.
-	 * @param stackSize Stack size in bytes for the trigger task.
-	 * @return Trigger ID on success, or -1 on failure.
+	 * @brief Register a new parameterless one-shot trigger task.
+	 * @param[in] func Parameterless trigger entry function.
+	 * @param[in] stackSize Stack size in bytes to allocate for the trigger task.
+	 * @return Assigned positive trigger ID on success, or `-1` on failure.
+	 * @author Yoon-Ki Hong
 	 */
 	triggerId_t add(void (*func)(void), int32_t stackSize);
 
 	/**
-	 * @brief Remove a trigger task and free its resources.
-	 *
-	 * @details Functionally mirrors thread::remove().  The context switch is locked to
-	 *          prevent a preemption that could corrupt the task list, and the function
-	 *          busy-waits if the trigger's protection count is non-zero.
-	 *
-	 * @param num Reference to the trigger ID to remove; set to -1 on success.
+	 * @brief Remove a trigger task from the scheduler and free its stack memory.
+	 * @param[in,out] num Reference to the trigger ID to remove; set to `-1` on success.
+	 * @warning A trigger cannot remove itself while running.
+	 * @author Yoon-Ki Hong
 	 */
 	void remove(triggerId_t &num);
 
 	/**
-	 * @brief Activate a trigger task for one-shot execution.
-	 *
-	 * @details Marks the trigger as runnable and pushes its ID into the pending dispatch
-	 *          queue so that the next context switch rebuilds its stack frame via
-	 *          prepareStack() and executes the trigger from the beginning.
-	 *          Guards against re-entrancy by checking both the able flag and the
-	 *          pending queue.
-	 *
-	 * @param num Trigger ID to run.
+	 * @brief Activate a dormant trigger for a single execution.
+	 * @param[in] num Trigger ID to dispatch.
+	 * @note Safe to invoke from an ISR. Duplicate requests while active or pending are ignored.
+	 * @author Yoon-Ki Hong
 	 */
 	void run(triggerId_t num);
 
 	/**
-	 * @brief Increase the protection count for the current trigger.
-	 *
-	 * @details Prevents external code from removing the trigger via trigger::remove()
-	 *          while the protection count is non-zero.  Must be paired with unprotect().
+	 * @brief Increment the removal-protection counter for the currently executing trigger.
+	 * @note Every `protect()` call must be paired with a corresponding `unprotect()`.
+	 * @author Yoon-Ki Hong
 	 */
 	void protect(void);
 
 	/**
-	 * @brief Increase the protection count for the specified trigger.
-	 *
-	 * @param num Trigger ID to protect.
+	 * @brief Increment the removal-protection counter for the specified trigger.
+	 * @param[in] num Trigger ID to protect.
+	 * @author Yoon-Ki Hong
 	 */
 	void protect(triggerId_t num);
 
 	/**
-	 * @brief Decrease the protection count for the current trigger.
-	 *
-	 * @details Decrements lockCnt, and if it reaches zero, yields immediately so
-	 *          any pending trigger::remove() call can proceed without further delay.
+	 * @brief Decrement the removal-protection counter for the currently executing trigger.
+	 * @note Yields once the counter reaches zero so any pending `trigger::remove()` can run.
+	 * @author Yoon-Ki Hong
 	 */
 	void unprotect(void);
 
 	/**
-	 * @brief Decrease the protection count for the specified trigger.
-	 *
-	 * @param num Trigger ID to unprotect.
+	 * @brief Decrement the removal-protection counter for the specified trigger.
+	 * @param[in] num Trigger ID to unprotect.
+	 * @author Yoon-Ki Hong
 	 */
 	void unprotect(triggerId_t num);
 }
 
+/**
+ * @namespace semaphore
+ * @brief Low-level multi-core hardware semaphore and processor core-ID abstraction.
+ * @author Yoon-Ki Hong
+ */
 namespace semaphore
 {
 	/**
-	 * @brief Gets the core ID of the CPU currently executing code.
-	 *
-	 * @return uint32_t The core ID (e.g., 0 for Core 0, 1 for Core 1).
+	 * @brief Return the hardware core ID of the processor currently executing.
+	 * @return Zero-based processor core index (always `0` on single-core targets).
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t getId();
 
 	/**
-	 * @brief Locks scheduling across cores using a hardware semaphore to prevent race conditions during scheduling state changes.
-	 *
-	 * @return uint32_t The core ID of the caller.
+	 * @brief Acquire the cross-core scheduler hardware semaphore.
+	 * @return Zero-based core ID of the calling processor.
+	 * @note No-op returning `0` on single-core targets.
+	 * @author Yoon-Ki Hong
 	 */
 	uint32_t lockSchedule();
 
 	/**
-	 * @brief Releases the scheduling hardware semaphore lock.
+	 * @brief Release the cross-core scheduler hardware semaphore.
+	 * @author Yoon-Ki Hong
 	 */
 	void unlockSchedule();
 
+	/**
+	 * @brief Acquire the cross-core mutex hardware semaphore.
+	 * @author Yoon-Ki Hong
+	 */
 	void lockMutex();
 
+	/**
+	 * @brief Release the cross-core mutex hardware semaphore.
+	 * @author Yoon-Ki Hong
+	 */
 	void unlockMutex();
 
+	/**
+	 * @brief Acquire the cross-core peripheral-access hardware semaphore.
+	 * @author Yoon-Ki Hong
+	 */
 	void lockPeripherals();
 
+	/**
+	 * @brief Release the cross-core peripheral-access hardware semaphore.
+	 * @author Yoon-Ki Hong
+	 */
 	void unlockPeripherals();
 }
 

@@ -9,9 +9,13 @@
 
 /**
  * @file drv_Crc.cpp
- * @brief Generic CRC (Cyclic Redundancy Check) driver source file.
+ * @details Implementation of the generic `Crc` base driver constructor.
  */
 
+/**
+ * @details Forwards the base peripheral setup configuration `drvSetup` directly to `Drv`.
+ * @see Drv::Drv(const setup_t &)
+ */
 Crc::Crc(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {
 }

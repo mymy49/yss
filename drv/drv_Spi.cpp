@@ -15,11 +15,18 @@
 
 /**
  * @file drv_Spi.cpp
- * @brief Generic SPI (Serial Peripheral Interface) driver source file.
+ * @details Implementation of the generic `Spi` base driver constructor.
  */
 
 #if !defined(YSS_DRV_SPI_UNSUPPORTED)
 
+/**
+ * @details Forwards `drvSetup` to the `Drv` base class and initializes `mLastSpec` to
+ *          `nullptr` so the first `setSpecification()` call always programs hardware registers.
+ * @see Spi::setSpecification()
+ * @bug `mMode` is not initialized by this constructor and remains indeterminate until set
+ *      by a derived class's `initialize()` implementation.
+ */
 Spi::Spi(const Drv::setup_t drvSetup) : Drv(drvSetup)
 {
 	// Initialize cache pointer for the last applied hardware specification.
