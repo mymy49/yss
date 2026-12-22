@@ -19,7 +19,7 @@
 #include <util/runtime.h>
 #include <yss/hmalloc.h>
 #include <yss/scheduler.h>
-#include <yss/instance.h>
+#include <instance.h>
 #include <drv/Timer.h>
 #include <string.h>
 #if defined(YSS__CORE_CA35_H_GENERIC)

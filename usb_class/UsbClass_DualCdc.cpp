@@ -10,7 +10,7 @@
  * @brief USB Dual CDC virtual COM port driver implementation.
  */
 
-#include <UsbClass/DualCdc.h>
+#include <usb_class/DualCdc.h>
 #include <drv/Usbd.h>
 #include <string.h>
 

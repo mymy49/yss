@@ -10,7 +10,7 @@
  * @brief Base USB class driver implementation.
  */
 
-#include <UsbClass/UsbClass.h>
+#include <usb_class/UsbClass.h>
 #include <drv/Usbd.h>
 #include <yss/debug.h>
 #include <string.h>

@@ -6,7 +6,7 @@
  */
 
 #include <drv/Drv.h>
-#include <yss/instance.h>
+#include <instance.h>
 
 /**
  * @file drv_Drv.cpp

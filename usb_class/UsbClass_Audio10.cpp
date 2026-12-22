@@ -10,7 +10,7 @@
  * @brief USB Audio Class 1.0 driver implementation.
  */
 
-#include <UsbClass/Audio10.h>
+#include <usb_class/Audio10.h>
 #include <drv/Usbd.h>
 #include <string.h>
 

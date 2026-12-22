@@ -10,7 +10,7 @@
  * @brief USB CDC (Communications Device Class) virtual COM port driver implementation.
  */
 
-#include <UsbClass/Cdc.h>
+#include <usb_class/Cdc.h>
 #include <drv/Usbd.h>
 #include <string.h>
 

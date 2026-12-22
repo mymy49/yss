@@ -54,7 +54,7 @@ typedef struct
 #if defined(STM32F7) || defined(STM32F1) || defined(STM32F4) || defined(STM32F0) || defined(GD32F1) || defined(STM32G4)
 #include <targets/st/class_gpio_stm32.h>
 #elif defined(__M480_FAMILY) || defined(__M4xx_FAMILY) || defined(__M25x_FAMILY) || defined(__MA35H0_FAMILY)
-#include <targets/nuvoton/NuvotonGpio.h>
+#include <drv/NuvotonGpio.h>
 #elif defined(__MAX32665_FAMILY)
 #include <targets/analog_devices/Max32665Gpio.h>
 #elif defined(NRF52840_XXAA)

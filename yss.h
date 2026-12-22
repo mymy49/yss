@@ -8,7 +8,7 @@
 #ifndef YSS_SYSTEM__H_
 #define YSS_SYSTEM__H_
 
-#include "yss/instance.h"
+#include <instance.h>
 #include "yss/scheduler.h"
 #include "yss/scheduler.h"
 #include "yss/Trigger.h"

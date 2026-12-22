@@ -25,9 +25,8 @@ typedef volatile uint32_t			YSS_USB_Device_TypeDef;
 #endif
 
 #include "Drv.h"
-#include "Dma.h"
 #include <yss/error.h>
-#include <UsbClass/UsbClass.h>
+#include <usb_class/UsbClass.h>
 
 /**
  * @file Usbd.h
