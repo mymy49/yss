@@ -8,7 +8,7 @@
 #ifndef YSS_DRV_SAI__H_
 #define YSS_DRV_SAI__H_
 
-#include "mcu.h"
+#include <drv/mcu.h>
 
 #if defined(STM32F4) && defined(SAI)
 

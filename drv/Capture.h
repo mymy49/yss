@@ -8,7 +8,7 @@
 #ifndef YSS_DRV_CAPTURE__H_
 #define YSS_DRV_CAPTURE__H_
 
-#include "peripheral.h"
+#include <drv/peripherals.h>
 
 #if defined(STM32F7) || defined(GD32F1) || defined(STM32F1) || defined(STM32F4) 
 

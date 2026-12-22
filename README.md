@@ -66,11 +66,11 @@ Key guidelines:
 - `lmalloc` (`yss_lmalloc.cpp`): Large external memory pool allocator (SDRAM / HyperRAM) suited for framebuffers and bulk buffers.
 
 ### Object-Oriented Peripheral Driver Base Interfaces (`drv/`)
-Hardware-independent C++ base classes and MCU/register selectors inheriting from `Drv` (and therefore `Mutex`), including ARMv8-A data cache maintenance helpers (`Drv::cleanDCache`, `Drv::invalidateDCache`, `Drv::cleanInvalidateDCache`):
+Hardware-independent C++ base classes inheriting from `Drv` (and therefore `Mutex`), including ARMv8-A data cache maintenance helpers (`Drv::cleanDCache`, `Drv::invalidateDCache`, `Drv::cleanInvalidateDCache`):
 
 | Category | Driver Interfaces (`drv/`) |
 |---|---|
-| Core & System | `Drv`, `mcu.h`, `peripheral.h`, `Clock`, `Nvic`, `Gpio`, `Exti`, `Flash`, `Crc`, `Crc32`, `Watchdog`, `Rtc` |
+| Core & System | `Drv`, `Clock`, `Nvic`, `Gpio`, `Exti`, `Flash`, `Crc`, `Crc32`, `Watchdog`, `Rtc` |
 | Serial & Bus | `Uart`, `Usart`, `Spi`, `Quadspi`, `I2c`, `Can`, `CanFd`, `Usbd` |
 | Audio | `I2s`, `Sai`, `Pdm` |
 | Storage & Memory | `Sdmmc`, `Sdram`, `Hbi` (HyperBus), `Pbus` |
@@ -98,7 +98,7 @@ Abstract interfaces decoupling middleware and application code from specific boa
 
 ## Architecture & Repository Layout
 
-`yss` is structured as a **pure, MCU-agnostic RTOS core library**. Target-specific peripheral implementations, startup files, linker scripts, filesystems (e.g., FAT32), and GUI frameworks are decoupled into separate modular repositories (such as `yss-nuvoton`) that include `yss` as a Git submodule.
+`yss` is structured as a **pure, MCU-agnostic RTOS core library**. Target-specific architecture/register headers (`<drv/mcu.h>`, `<drv/peripherals.h>`), peripheral implementations, startup files, linker scripts, filesystems (e.g., FAT32), and GUI frameworks are decoupled into separate modular repositories (such as `yss-nuvoton`) that include `yss` as a Git submodule.
 
 ```text
 +---------------------------------------------------------------+
@@ -115,7 +115,7 @@ Abstract interfaces decoupling middleware and application code from specific boa
 |     Drv (Mutex + Clock/IRQ/Reset/Cache) -> Uart, Spi, ...     |
 +---------------------------------------------------------------+
 |        External MCU Port Submodules (e.g., yss-nuvoton)       |
-|      Vendor Peripheral Drivers, Core Startup, Linker Scripts  |
+|   drv/mcu.h, drv/peripherals.h, Vendor Drivers, Startup, LD   |
 +---------------------------------------------------------------+
 ```
 
@@ -170,8 +170,8 @@ git clone --recursive https://github.com/mymy49/NuMaker-M251KG_example.git
 ```
 
 ### Integrating into a Firmware Project
-1. Add the `yss/` root directory to your compiler include paths (`-I<path-to-yss>`).
-2. Define your target MCU macro in compiler flags (e.g., `-D__M25x_FAMILY -D__M251KG6AE__` or `-DSTM32F407xx`) so `drv/mcu.h` and `drv/peripheral.h` select the matching core and device headers.
+1. Add both your MCU port root (`-I<path-to-mcu-port>`, supplying `<drv/mcu.h>` and `<drv/peripherals.h>`) and the `yss/` root directory (`-I<path-to-yss>`) to your compiler include paths.
+2. Define your target MCU macro in compiler flags (e.g., `-D__M25x_FAMILY -D__M251KG6AE__`) so the MCU port's `<drv/mcu.h>` and `<drv/peripherals.h>` select the matching core capability macros and vendor device headers.
 3. Provide a project `config.h` (configuring `THREAD_GIVEN_CLOCK`, `MAX_THREAD`, `YSS_RUNTIME_TIMER`, etc.) alongside your target MCU port sources (`yss-nuvoton`, startup assembly, and linker script).
 4. Build and flash using your IDE (Rowley CrossWorks for ARM) or your target CMake / Makefile + debugger (SWD / Nu-Link / J-Link / OpenOCD).
 

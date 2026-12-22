@@ -14,8 +14,8 @@
 #ifndef YSS_DRV_NVIC__H_
 #define YSS_DRV_NVIC__H_
 
-#include "peripheral.h" ///< Target-specific peripheral register definitions (`IRQn_Type`, etc.)
-#include "Drv.h"        ///< Base driver class providing clock/interrupt management infrastructure
+#include <drv/peripherals.h>	///< Target-specific peripheral register definitions (`IRQn_Type`, etc.)
+#include "Drv.h"				///< Base driver class providing clock/interrupt management infrastructure
 
 /**
  * @class Nvic

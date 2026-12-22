@@ -15,7 +15,7 @@
 #define YSS_MUTEX__H_	`
 
 #include <stdint.h>
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 
 #define __YSS_MUTEX_DEBUG__		false
 

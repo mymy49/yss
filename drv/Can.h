@@ -8,7 +8,7 @@
 #ifndef YSS_DRV_CAN__H_
 #define YSS_DRV_CAN__H_
 
-#include "peripheral.h"
+#include <drv/peripherals.h>
 #include "Drv.h"
 #include <yss/error.h>
 

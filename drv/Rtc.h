@@ -15,7 +15,7 @@
 #ifndef YSS_DRV_RTC__H_
 #define YSS_DRV_RTC__H_
 
-#include "mcu.h" ///< MCU target selection and macro definitions
+#include <drv/mcu.h> ///< MCU target selection and macro definitions
 
 #if false
 

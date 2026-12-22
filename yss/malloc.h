@@ -14,7 +14,7 @@
 #ifndef YSS_INTERNAL_MALLOC__H_
 #define YSS_INTERNAL_MALLOC__H_
 
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 #include <stdint.h>
 
 /**

@@ -14,7 +14,7 @@
 #ifndef YSS_DRV_PBUS__H_
 #define YSS_DRV_PBUS__H_
 
-#include "peripheral.h" ///< Target-specific peripheral register definitions
+#include <drv/peripherals.h> ///< Target-specific peripheral register definitions
 
 #if defined(STM32F7)
 

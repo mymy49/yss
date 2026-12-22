@@ -10,7 +10,7 @@
 #include <yss/scheduler.h>
 #include <config.h>
 #include <yss/malloc.h>
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 
 #if YSS_L_HEAP_USE == true
 

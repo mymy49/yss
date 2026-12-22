@@ -8,7 +8,7 @@
 #ifndef YSS_DRV_USBD__H_
 #define YSS_DRV_USBD__H_
 
-#include "peripheral.h"
+#include <drv/peripherals.h>
 
 #if defined(__M480_FAMILY) || defined(__M4xx_FAMILY) || defined(__M251_SUBFAMILY)
 

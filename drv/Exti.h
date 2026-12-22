@@ -14,7 +14,7 @@
 #ifndef YSS_DRV_EXTI__H_
 #define YSS_DRV_EXTI__H_
 
-#include "mcu.h"
+#include <drv/mcu.h>
 
 #if defined(GD32F1) || defined(GD32F4) || defined(STM32F4) || defined(STM32F7) || defined(STM32F0) || defined(STM32F1)
 

@@ -8,7 +8,7 @@
 #ifndef YSS_DRV_CRC32__H_
 #define YSS_DRV_CRC32__H_
 
-#include "peripheral.h"
+#include <drv/peripherals.h>
 
 #if defined(GD32F1) || defined(STM32F4) || defined(STM32F7) || defined(STM32F1)
 typedef CRC_TypeDef		YSS_CRC32_Dev;

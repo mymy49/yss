@@ -14,7 +14,7 @@
 #ifndef YSS_DRV_PDM__H_
 #define YSS_DRV_PDM__H_
 
-#include "peripheral.h" ///< Target-specific peripheral register definitions
+#include <drv/peripherals.h> ///< Target-specific peripheral register definitions
 
 #if defined(EFM32PG22)
 typedef PDM_TypeDef			YSS_PDM_Peri; ///< Hardware PDM peripheral type for EFM32PG22

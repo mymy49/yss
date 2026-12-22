@@ -17,7 +17,7 @@
 
 #if 0
 
-#include "peripheral.h"
+#include <drv/peripherals.h>
 #include <stdint.h>
 
 #if defined(LTDC) && (defined(STM32F7) || defined(STM32F4))

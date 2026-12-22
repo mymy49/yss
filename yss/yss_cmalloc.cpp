@@ -9,7 +9,7 @@
 
 #include <yss/scheduler.h>
 #include <config.h>
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 
 #if defined(CCMSRAM_BASE)
 #define CCMDATARAM_BASE	CCMSRAM_BASE

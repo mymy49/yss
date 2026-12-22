@@ -14,7 +14,7 @@
 #ifndef YSS_DRV_DMA2D__H_
 #define YSS_DRV_DMA2D__H_
 
-#include "peripheral.h"
+#include <drv/peripherals.h>
 #include <stdint.h>
 
 #if defined(DMA2D) && (defined(STM32F7) || defined(STM32F4))

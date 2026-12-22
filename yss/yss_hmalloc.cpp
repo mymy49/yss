@@ -7,7 +7,7 @@
 
 // Standard heap memory allocator (hmalloc/hfree) and global C++ new/delete operators.
 
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 #include <stdlib.h>
 #include <yss/scheduler.h>
 

@@ -7,7 +7,7 @@
 
 #include <yss/Mutex.h>
 #include <drv/mcu.h>
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 #include <yss/scheduler.h>
 #include <config.h>
 #include <util/runtime.h>

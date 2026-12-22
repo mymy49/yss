@@ -8,7 +8,7 @@
 #ifndef YSS_UTIL_PERIOD__H_
 #define YSS_UTIL_PERIOD__H_
 
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 #include <stdint.h>
 
 /**

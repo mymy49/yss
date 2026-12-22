@@ -14,7 +14,7 @@
 #ifndef YSS_DRV_QENCODER__H_
 #define YSS_DRV_QENCODER__H_
 
-#include "peripheral.h" ///< Target-specific peripheral register definitions
+#include <drv/peripherals.h> ///< Target-specific peripheral register definitions
 
 #if defined(STM32F4) || defined(STM32F7)
 

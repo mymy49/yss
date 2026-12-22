@@ -13,7 +13,7 @@
 #include <yss/event.h>
 #include <instance.h>
 #include <yss/hmalloc.h>
-#include <drv/peripheral.h>
+#include <drv/peripherals.h>
 #include <string.h>
 #include <yss/debug.h>
 

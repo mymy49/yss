@@ -14,7 +14,7 @@
 #ifndef YSS_DRV_SDRAM__H_
 #define YSS_DRV_SDRAM__H_
 
-#include "peripheral.h" ///< Target-specific peripheral register definitions
+#include <drv/peripherals.h> ///< Target-specific peripheral register definitions
 
 #if defined(STM32F446xx) || defined(STM32F429xx) || defined(STM32F767xx) || defined(STM32F746xx)
 
