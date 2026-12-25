@@ -1,0 +1,9 @@
+<map id="yss/malloc.h" name="yss/malloc.h">
+<area shape="rect" id="Node000001" title="Internal cluster&#45;bitmap heap allocator structures and function declarations." alt="" coords="187,5,290,33"/>
+<area shape="rect" id="Node000002" href="$yss__Malloc_8cpp.html" title=" " alt="" coords="5,81,152,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="199,40,108,83,106,78,193,39"/>
+<area shape="rect" id="Node000003" href="$yss__init_8cpp.html" title=" " alt="" coords="176,81,301,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="240,47,241,82,236,79,237,51"/>
+<area shape="rect" id="Node000004" href="$yss__lmalloc_8cpp.html" title=" " alt="" coords="324,81,476,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="282,37,374,80,369,81,280,42"/>
+</map>

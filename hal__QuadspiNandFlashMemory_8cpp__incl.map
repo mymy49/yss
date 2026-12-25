@@ -1,0 +1,28 @@
+<map id="hal/hal_QuadspiNandFlashMemory.cpp" name="hal/hal_QuadspiNandFlashMemory.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="163,5,358,50"/>
+<area shape="rect" id="Node000002" href="$QuadspiNandFlashMemory_8h.html" title="HAL base class for Quad&#45;SPI (QSPI) connected NAND flash memory devices." alt="" coords="145,98,376,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="261,48,263,83,258,82,259,53"/>
+<area shape="rect" id="Node000003" href="$NandFlashMemory_8h.html" title="Abstract Hardware Abstraction Layer (HAL) base class for NAND flash memory devices." alt="" coords="328,174,483,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="286,124,369,166,364,167,286,129"/>
+<area shape="rect" id="Node000006" href="$Quadspi_8h.html" title="Quad&#45;SPI (QSPI) base driver class header file." alt="" coords="81,174,192,201"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="236,128,173,168,170,163,240,124"/>
+<area shape="rect" id="Node000011" href="$Gpio_8h.html" title="GPIO (General Purpose Input/Output) driver selector and pin_t definition header file." alt="" coords="216,174,304,201"/>
+<area shape="poly" id="edge12_Node000002_Node000011" title=" " alt="" coords="261,124,263,159,258,157,259,129"/>
+<area shape="rect" id="Node000004" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="208,249,297,277"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="376,203,294,245,292,240,381,201"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="233,401,304,428"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="256,275,268,386,263,384,252,279"/>
+<area shape="poly" id="edge11_Node000006_Node000004" title=" " alt="" coords="157,199,221,240,216,242,157,205"/>
+<area shape="rect" id="Node000007" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="122,249,177,277"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="139,199,147,234,142,234,138,204"/>
+<area shape="rect" id="Node000008" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,325,121,353"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="134,280,98,316,94,312,137,276"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="145,325,232,353"/>
+<area shape="poly" id="edge10_Node000007_Node000010" title=" " alt="" coords="157,275,177,311,172,311,156,280"/>
+<area shape="poly" id="edge8_Node000008_Node000005" title=" " alt="" coords="107,351,221,393,217,397,106,356"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="5,401,137,428"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="73,351,74,386,68,384,69,355"/>
+<area shape="poly" id="edge15_Node000011_Node000004" title=" " alt="" coords="260,200,258,235,253,232,258,204"/>
+<area shape="poly" id="edge13_Node000011_Node000005" title=" " alt="" coords="276,199,297,221,312,248,318,286,313,324,301,359,286,389,283,385,296,357,307,323,313,286,307,250,292,224,275,205"/>
+<area shape="poly" id="edge14_Node000011_Node000007" title=" " alt="" coords="239,204,183,243,180,239,243,200"/>
+</map>

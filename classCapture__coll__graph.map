@@ -1,0 +1,7 @@
+<map id="Capture" name="Capture">
+<area shape="rect" id="Node000001" title="Abstract base driver class for hardware Input Capture peripherals." alt="" coords="5,157,78,184"/>
+<area shape="rect" id="Node000002" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="19,81,64,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="43,123,44,157,39,156,40,126"/>
+<area shape="rect" id="Node000003" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="10,5,73,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="42,46,44,81,39,80,41,51"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="hal/Memory.h" name="hal/Memory.h">
+<area shape="rect" id="Node000001" title="Hardware Abstraction Layer (HAL) interface for byte&#45;addressable non&#45;volatile memory devices." alt="" coords="26,5,136,33"/>
+<area shape="rect" id="Node000002" href="$hal__Memory_8cpp.html" title=" " alt="" coords="5,81,157,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,47,84,81,78,80,79,51"/>
+</map>

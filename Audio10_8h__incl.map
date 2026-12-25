@@ -1,0 +1,21 @@
+<map id="usb_class/Audio10.h" name="usb_class/Audio10.h">
+<area shape="rect" id="Node000001" title="USB Audio Class 1.0 (UAC 1.0) base device class driver header." alt="" coords="5,5,159,33"/>
+<area shape="rect" id="Node000002" href="$UsbClass_8h.html" title="Base USB device class driver definitions and standard descriptor structures." alt="" coords="86,81,179,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="91,31,118,67,112,69,91,36"/>
+<area shape="rect" id="Node000004" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="15,232,104,260"/>
+<area shape="poly" id="edge11_Node000001_Node000004" title=" " alt="" coords="81,31,77,81,64,217,59,216,71,81,80,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="91,308,161,336"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="135,108,129,293,124,292,130,110"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="128,107,75,219,70,217,125,111"/>
+<area shape="rect" id="Node000005" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="180,157,301,184"/>
+<area shape="poly" id="edge5_Node000002_Node000005" title=" " alt="" coords="152,107,212,147,206,149,152,112"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="72,258,107,296,101,297,70,263"/>
+<area shape="poly" id="edge10_Node000005_Node000004" title=" " alt="" coords="207,187,107,229,104,224,210,183"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="310,232,396,260"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="261,182,323,224,318,224,260,188"/>
+<area shape="rect" id="Node000007" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="185,232,286,260"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="241,183,240,218,235,215,238,187"/>
+<area shape="poly" id="edge8_Node000007_Node000003" title=" " alt="" coords="218,260,159,301,157,297,213,261"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="186,308,317,336"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="240,258,248,294,243,292,237,263"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="TaskManager" name="TaskManager">
+<area shape="rect" id="Node000001" title="Manages registered groups of 1 to 3 worker threads and transitions cleanly between them." alt="" coords="27,81,134,109"/>
+<area shape="rect" id="Node000002" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,5,68,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="54,44,75,80,70,81,51,49"/>
+<area shape="rect" id="Node000003" href="$classTrigger.html" title="Abstract base class encapsulating a scheduler&#45;managed one&#45;shot trigger task." alt="" coords="92,5,157,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="111,45,90,82,86,79,106,48"/>
+</map>

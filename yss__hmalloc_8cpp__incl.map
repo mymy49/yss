@@ -1,0 +1,21 @@
+<map id="yss/yss_hmalloc.cpp" name="yss/yss_hmalloc.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="159,5,314,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,232,137,260"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="202,35,168,55,127,81,87,116,71,136,57,158,53,172,53,188,61,219,55,218,48,188,48,172,53,156,66,133,83,112,123,77,166,50,206,32"/>
+<area shape="rect" id="Node000003" href="$stdlib_8h.html" title="Extended standard library utilities for the YSS framework." alt="" coords="358,81,427,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="264,31,353,73,348,75,264,36"/>
+<area shape="rect" id="Node000005" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="176,81,297,109"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="238,31,239,66,234,64,235,36"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="427,78,446,82,454,95,451,104,444,109,441,104,446,100,448,95,443,86,427,83"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="201,232,272,260"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="400,107,413,145,413,166,405,186,381,210,351,227,319,238,288,244,287,239,317,233,349,222,378,206,401,183,408,165,407,145,397,111"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="305,157,392,184"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="257,107,319,148,313,148,256,112"/>
+<area shape="rect" id="Node000007" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="68,157,168,184"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="213,111,153,151,150,146,217,108"/>
+<area shape="rect" id="Node000008" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="192,157,281,184"/>
+<area shape="poly" id="edge10_Node000005_Node000008" title=" " alt="" coords="238,107,239,142,234,140,235,111"/>
+<area shape="poly" id="edge9_Node000007_Node000002" title=" " alt="" coords="112,183,89,221,85,218,107,186"/>
+<area shape="poly" id="edge8_Node000007_Node000004" title=" " alt="" coords="140,182,205,224,200,225,138,187"/>
+<area shape="poly" id="edge11_Node000008_Node000004" title=" " alt="" coords="238,183,239,218,234,215,234,187"/>
+</map>

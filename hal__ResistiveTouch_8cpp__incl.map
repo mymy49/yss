@@ -1,0 +1,25 @@
+<map id="hal/hal_ResistiveTouch.cpp" name="hal/hal_ResistiveTouch.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="257,5,453,33"/>
+<area shape="rect" id="Node000002" href="$ResistiveTouch_8h.html" title="Hardware Abstraction Layer (HAL) base class for 4&#45;wire resistive touchscreens." alt="" coords="278,81,432,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="356,31,358,66,352,64,354,36"/>
+<area shape="rect" id="Node000003" href="$PointerDevice_8h.html" title="Hardware Abstraction Layer (HAL) interface for pointing input devices." alt="" coords="244,157,368,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="348,107,325,145,321,142,344,111"/>
+<area shape="rect" id="Node000010" href="$Position_8h.html" title="2D signed coordinate container with configurable min/max clamping bounds." alt="" coords="421,232,532,260"/>
+<area shape="poly" id="edge12_Node000002_Node000010" title=" " alt="" coords="366,106,459,220,453,220,364,111"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="306,384,377,411"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="314,182,339,237,351,271,360,308,361,340,354,371,350,367,355,339,355,308,346,273,334,239,311,187"/>
+<area shape="rect" id="Node000005" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="152,232,273,260"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="287,187,242,225,239,221,291,183"/>
+<area shape="rect" id="Node000007" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,308,121,336"/>
+<area shape="poly" id="edge11_Node000003_Node000007" title=" " alt="" coords="243,187,192,206,141,234,110,264,87,297,83,294,106,261,137,230,190,201,247,183"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="145,308,232,336"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="210,259,200,295,195,292,206,263"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="185,263,111,303,108,298,189,259"/>
+<area shape="rect" id="Node000009" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="256,308,345,336"/>
+<area shape="poly" id="edge9_Node000005_Node000009" title=" " alt="" coords="229,258,276,298,271,298,227,263"/>
+<area shape="poly" id="edge7_Node000007_Node000004" title=" " alt="" coords="120,334,294,381,290,385,119,339"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="5,384,137,411"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="73,334,74,369,68,367,69,338"/>
+<area shape="poly" id="edge10_Node000009_Node000004" title=" " alt="" coords="309,334,329,371,324,369,306,339"/>
+<area shape="poly" id="edge13_Node000010_Node000004" title=" " alt="" coords="468,259,404,337,367,375,365,370,400,334,464,261"/>
+</map>

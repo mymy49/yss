@@ -1,0 +1,19 @@
+<map id="drv/Sai.h" name="drv/Sai.h">
+<area shape="rect" id="Node000001" title="Serial Audio Interface (SAI) driver class header file." alt="" coords="128,5,206,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,157,92,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="141,36,115,56,88,83,70,112,58,143,54,141,65,110,84,79,112,52,145,32"/>
+<area shape="rect" id="Node000003" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="98,81,154,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="161,31,143,69,138,66,158,36"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="178,81,242,109"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="175,31,197,68,192,68,174,36"/>
+<area shape="rect" id="Node000008" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="240,157,329,184"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="194,31,227,51,256,79,273,110,282,142,277,141,268,112,252,83,224,55,194,36"/>
+<area shape="poly" id="edge6_Node000003_Node000002" title=" " alt="" coords="111,111,75,148,71,144,113,107"/>
+<area shape="rect" id="Node000004" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="116,157,216,184"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="134,107,154,143,149,143,132,112"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="249,232,320,260"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="188,182,254,224,248,224,186,187"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="94,232,225,260"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="167,183,164,218,159,215,163,187"/>
+<area shape="poly" id="edge9_Node000008_Node000005" title=" " alt="" coords="286,183,287,218,282,215,283,187"/>
+</map>

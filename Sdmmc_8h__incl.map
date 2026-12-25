@@ -1,0 +1,34 @@
+<map id="drv/Sdmmc.h" name="drv/Sdmmc.h">
+<area shape="rect" id="Node000001" title="SD/MMC host controller base driver class header file." alt="" coords="310,5,417,33"/>
+<area shape="rect" id="Node000002" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="172,157,227,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="341,35,282,83,221,147,217,143,279,79,345,32"/>
+<area shape="rect" id="Node000007" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="426,232,516,260"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="417,18,456,22,496,32,534,51,565,79,575,99,576,119,571,139,561,158,533,195,502,225,499,220,529,191,557,156,566,137,571,118,569,100,561,83,531,55,494,37,455,27,418,23"/>
+<area shape="rect" id="Node000008" href="$ElapsedTime_8h.html" title="Thread&#45;safe elapsed time measurement utility class." alt="" coords="5,157,148,184"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="338,36,116,152,113,147,338,31"/>
+<area shape="rect" id="Node000009" href="$Gpio_8h.html" title="GPIO (General Purpose Input/Output) driver selector and pin_t definition header file." alt="" coords="463,81,551,109"/>
+<area shape="poly" id="edge11_Node000001_Node000009" title=" " alt="" coords="389,31,471,73,465,74,389,36"/>
+<area shape="rect" id="Node000010" href="$MassStorage_8h.html" title="Hardware Abstraction Layer (HAL) interface for block&#45;based mass storage devices." alt="" coords="292,81,434,109"/>
+<area shape="poly" id="edge15_Node000001_Node000010" title=" " alt="" coords="364,31,366,66,361,64,362,36"/>
+<area shape="rect" id="Node000003" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="241,232,341,260"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="216,182,266,222,261,223,215,187"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="131,232,217,260"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="196,183,186,219,181,216,193,187"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="436,308,506,336"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="324,258,428,302,423,302,323,263"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="226,308,357,336"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="293,259,293,294,289,291,289,262"/>
+<area shape="poly" id="edge7_Node000007_Node000004" title=" " alt="" coords="473,259,473,294,469,291,469,262"/>
+<area shape="poly" id="edge10_Node000008_Node000003" title=" " alt="" coords="115,182,240,225,236,228,115,188"/>
+<area shape="poly" id="edge9_Node000008_Node000006" title=" " alt="" coords="94,182,147,222,142,224,94,188"/>
+<area shape="poly" id="edge13_Node000009_Node000002" title=" " alt="" coords="461,109,243,161,241,156,464,105"/>
+<area shape="poly" id="edge12_Node000009_Node000004" title=" " alt="" coords="514,107,526,136,536,175,539,218,531,261,519,282,502,300,500,295,514,279,526,259,534,218,531,176,521,138,512,111"/>
+<area shape="poly" id="edge14_Node000009_Node000007" title=" " alt="" coords="506,107,480,218,476,215,502,111"/>
+<area shape="poly" id="edge21_Node000010_Node000003" title=" " alt="" coords="341,108,314,131,294,158,287,188,288,219,283,216,281,187,289,156,310,127,336,111"/>
+<area shape="poly" id="edge20_Node000010_Node000007" title=" " alt="" coords="385,107,413,128,439,155,456,186,467,219,462,216,451,188,434,158,409,132,384,112"/>
+<area shape="rect" id="Node000011" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="302,157,424,184"/>
+<area shape="poly" id="edge16_Node000010_Node000011" title=" " alt="" coords="365,107,366,142,361,140,362,111"/>
+<area shape="poly" id="edge18_Node000011_Node000003" title=" " alt="" coords="353,184,316,223,313,219,348,186"/>
+<area shape="poly" id="edge17_Node000011_Node000006" title=" " alt="" coords="327,186,223,229,221,224,332,184"/>
+<area shape="poly" id="edge19_Node000011_Node000007" title=" " alt="" coords="383,182,442,223,437,223,382,187"/>
+</map>

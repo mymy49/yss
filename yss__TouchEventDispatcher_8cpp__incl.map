@@ -1,0 +1,39 @@
+<map id="util/yss_TouchEventDispatcher.cpp" name="util/yss_TouchEventDispatcher.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="363,5,608,33"/>
+<area shape="rect" id="Node000002" href="$TouchEventDispatcher_8h.html" title="Region&#45;based touch event hit&#45;testing and callback dispatcher." alt="" coords="297,81,498,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="472,32,427,73,423,69,468,35"/>
+<area shape="rect" id="Node000014" href="$debug_8h.html" title="Debug logging and formatted console output helper declarations." alt="" coords="577,81,677,109"/>
+<area shape="poly" id="edge20_Node000001_Node000014" title=" " alt="" coords="511,31,591,73,586,74,511,36"/>
+<area shape="rect" id="Node000003" href="$Trigger_8h.html" title="Trigger base class for scheduler&#45;managed one&#45;shot execution." alt="" coords="300,157,402,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="391,107,369,145,365,142,387,111"/>
+<area shape="rect" id="Node000010" href="$Area_8h.html" title="2D rectangular area descriptor combining Position and Size." alt="" coords="405,232,494,260"/>
+<area shape="poly" id="edge11_Node000002_Node000010" title=" " alt="" coords="403,107,443,218,437,217,401,111"/>
+<area shape="rect" id="Node000013" href="$PointerDevice_8h.html" title="Hardware Abstraction Layer (HAL) interface for pointing input devices." alt="" coords="106,157,254,184"/>
+<area shape="poly" id="edge16_Node000002_Node000013" title=" " alt="" coords="357,111,235,154,232,149,361,107"/>
+<area shape="rect" id="Node000004" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="197,232,292,260"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="330,186,277,226,274,221,334,183"/>
+<area shape="rect" id="Node000009" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="306,308,396,336"/>
+<area shape="poly" id="edge10_Node000003_Node000009" title=" " alt="" coords="353,183,353,293,349,291,349,186"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="196,308,282,336"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="245,258,243,294,239,291,242,263"/>
+<area shape="rect" id="Node000006" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,308,121,336"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="212,263,117,304,114,299,215,258"/>
+<area shape="poly" id="edge8_Node000004_Node000009" title=" " alt="" coords="264,258,322,299,317,299,263,263"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="365,384,436,411"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="122,332,351,383,349,387,121,337"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="5,384,137,411"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="73,334,74,369,68,367,69,338"/>
+<area shape="poly" id="edge9_Node000009_Node000007" title=" " alt="" coords="361,334,386,372,381,370,359,339"/>
+<area shape="rect" id="Node000011" href="$Position_8h.html" title="2D signed coordinate container with configurable min/max clamping bounds." alt="" coords="504,308,590,336"/>
+<area shape="poly" id="edge12_Node000010_Node000011" title=" " alt="" coords="468,258,521,299,515,298,466,263"/>
+<area shape="rect" id="Node000012" href="$Size_8h.html" title="2D unsigned dimension (width and height) container with configurable maximum bounds." alt="" coords="420,308,480,336"/>
+<area shape="poly" id="edge14_Node000010_Node000012" title=" " alt="" coords="451,258,452,294,447,291,448,263"/>
+<area shape="poly" id="edge13_Node000011_Node000007" title=" " alt="" coords="523,336,441,379,439,374,518,337"/>
+<area shape="poly" id="edge15_Node000012_Node000007" title=" " alt="" coords="443,335,419,373,416,368,439,337"/>
+<area shape="poly" id="edge18_Node000013_Node000004" title=" " alt="" coords="192,182,226,220,220,221,191,188"/>
+<area shape="poly" id="edge19_Node000013_Node000006" title=" " alt="" coords="170,187,92,297,87,294,172,182"/>
+<area shape="poly" id="edge17_Node000013_Node000007" title=" " alt="" coords="177,182,171,215,166,254,169,297,176,316,186,334,212,351,254,366,353,389,347,389,253,371,209,356,182,337,171,318,164,298,161,254,166,214,175,187"/>
+<area shape="poly" id="edge21_Node000014_Node000007" title=" " alt="" coords="631,107,640,151,643,211,640,245,634,278,622,309,604,337,571,365,531,384,489,394,451,398,451,393,488,389,529,379,568,361,600,334,617,307,629,276,635,244,638,211,634,152,629,111"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="664,157,811,184"/>
+<area shape="poly" id="edge22_Node000014_Node000015" title=" " alt="" coords="647,107,708,148,703,148,646,112"/>
+</map>

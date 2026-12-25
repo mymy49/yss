@@ -1,0 +1,7 @@
+<map id="yss/Mutex.h" name="yss/Mutex.h">
+<area shape="rect" id="Node000001" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="53,5,153,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,81,76,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,32,63,71,59,67,90,35"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="100,81,232,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="115,31,148,69,142,69,113,36"/>
+</map>

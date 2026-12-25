@@ -1,0 +1,5 @@
+<map id="Malloc::MallocSet" name="Malloc::MallocSet">
+<area shape="rect" id="Node000001" title="Descriptor defining a managed heap pool, its metadata table, and cluster bitmap." alt="" coords="12,106,148,134"/>
+<area shape="rect" id="Node000002" href="$structMalloc_1_1MallocTable.html" title="Metadata table entry tracking a single active heap allocation." alt="" coords="5,5,155,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="82,47,83,106,77,105,78,50"/>
+</map>

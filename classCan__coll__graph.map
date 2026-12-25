@@ -1,0 +1,7 @@
+<map id="Can" name="Can">
+<area shape="rect" id="Node000001" title="Abstract base driver class for Classic CAN (Controller Area Network) peripherals." alt="" coords="13,157,60,184"/>
+<area shape="rect" id="Node000002" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="14,81,59,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="38,123,39,157,34,156,35,126"/>
+<area shape="rect" id="Node000003" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,5,68,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="37,46,39,81,34,80,36,51"/>
+</map>

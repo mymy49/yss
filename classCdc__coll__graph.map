@@ -1,0 +1,15 @@
+<map id="Cdc" name="Cdc">
+<area shape="rect" id="Node000001" title="Base USB class driver implementing a single USB CDC Virtual COM Port (VCP)." alt="" coords="141,361,186,388"/>
+<area shape="rect" id="Node000002" href="$classUsbClass.html" title="Abstract base class for implementing USB device classes (e.g., CDC, Dual CDC, Audio 1...." alt="" coords="5,260,87,288"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="74,295,150,359,145,361,72,300"/>
+<area shape="rect" id="Node000003" href="$classUsbd.html" title="Low&#45;level USB Device (USBD) peripheral controller driver class." alt="" coords="19,159,73,187"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="47,200,49,260,43,259,45,205"/>
+<area shape="rect" id="Node000004" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="24,82,68,110"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="46,123,49,159,43,159,46,128"/>
+<area shape="rect" id="Node000005" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="15,5,77,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="46,46,49,82,43,82,46,51"/>
+<area shape="rect" id="Node000006" href="$structCdc_1_1config__t.html" title="Identity string descriptor configuration for a USB CDC device." alt="" coords="111,260,216,288"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="165,302,166,361,161,359,161,305"/>
+<area shape="rect" id="Node000007" href="$structCdc_1_1lineCoding__t.html" title="7&#45;byte USB CDC Line Coding structure exchanged via GET_LINE_CODING / SET_LINE_CODING." alt="" coords="240,260,374,288"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="284,297,233,339,188,364,186,360,230,334,279,299"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Audio10" name="Audio10">
+<area shape="rect" id="Node000001" title="Base USB class driver for USB Audio Class 1.0 streaming devices." alt="" coords="9,81,83,109"/>
+<area shape="rect" id="Node000002" href="$classUsbClass.html" title="Abstract base class for implementing USB device classes (e.g., CDC, Dual CDC, Audio 1...." alt="" coords="5,5,87,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="48,47,49,81,43,80,44,51"/>
+</map>

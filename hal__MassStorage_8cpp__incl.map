@@ -1,0 +1,20 @@
+<map id="hal/hal_MassStorage.cpp" name="hal/hal_MassStorage.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="97,5,280,33"/>
+<area shape="rect" id="Node000002" href="$MassStorage_8h.html" title="Hardware Abstraction Layer (HAL) interface for block&#45;based mass storage devices." alt="" coords="118,81,259,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="189,31,191,66,186,65,187,36"/>
+<area shape="rect" id="Node000003" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="128,157,249,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="189,107,191,142,186,140,187,112"/>
+<area shape="rect" id="Node000005" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,232,121,260"/>
+<area shape="poly" id="edge10_Node000002_Node000005" title=" " alt="" coords="167,111,144,132,118,158,99,189,84,219,79,217,94,186,114,155,141,128,171,107"/>
+<area shape="rect" id="Node000008" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="256,232,345,260"/>
+<area shape="poly" id="edge9_Node000002_Node000008" title=" " alt="" coords="209,106,237,128,264,155,282,186,295,218,290,217,277,188,260,158,234,132,209,112"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="145,232,232,260"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="190,183,191,218,186,216,187,187"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="166,187,106,226,103,222,169,183"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="209,182,271,223,265,224,208,188"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="213,308,284,336"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="103,258,205,300,201,303,102,263"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="5,308,137,336"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="73,259,74,293,68,292,69,263"/>
+<area shape="poly" id="edge8_Node000008_Node000006" title=" " alt="" coords="293,259,268,297,265,293,289,262"/>
+</map>

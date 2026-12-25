@@ -1,0 +1,5 @@
+<map id="NandFlashMemory" name="NandFlashMemory">
+<area shape="rect" id="Node000001" title="Abstract HAL base class providing common NAND flash management, caching, and bad&#45;block tracking." alt="" coords="32,5,176,33"/>
+<area shape="rect" id="Node000002" href="$classQuadspiNandFlashMemory.html" title="HAL intermediate base class binding a Quadspi peripheral and GPIO chip&#45;select pin to NandFlashMemory." alt="" coords="5,81,203,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="106,47,106,82,102,79,102,51"/>
+</map>

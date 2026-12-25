@@ -1,0 +1,27 @@
+<map id="drv/Usbd.h" name="drv/Usbd.h">
+<area shape="rect" id="Node000001" title="USB Device (USBD) peripheral controller driver class header file." alt="" coords="80,5,172,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="40,308,172,336"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="89,36,60,55,46,67,35,82,14,129,8,170,15,211,35,259,50,280,71,298,65,300,46,284,30,261,10,212,3,170,9,128,30,80,42,64,56,50,91,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="257,308,328,336"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="116,36,94,76,69,135,61,168,59,200,64,231,79,258,104,276,146,291,245,312,240,314,145,296,102,281,75,262,59,232,54,200,56,167,64,134,90,74,118,31"/>
+<area shape="rect" id="Node000004" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="98,157,154,184"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="127,31,129,141,123,140,125,36"/>
+<area shape="rect" id="Node000007" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="375,232,464,260"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="171,24,287,44,340,60,376,79,399,111,413,148,420,185,422,218,417,216,415,186,408,150,394,114,372,83,338,64,285,49,173,29"/>
+<area shape="rect" id="Node000008" href="$UsbClass_8h.html" title="Base USB device class driver definitions and standard descriptor structures." alt="" coords="202,81,362,109"/>
+<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="154,31,243,73,238,75,154,36"/>
+<area shape="rect" id="Node000005" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="198,232,299,260"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="148,182,216,223,211,225,147,188"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="88,232,174,260"/>
+<area shape="poly" id="edge7_Node000004_Node000006" title=" " alt="" coords="128,182,132,217,127,216,126,187"/>
+<area shape="poly" id="edge6_Node000005_Node000002" title=" " alt="" coords="226,260,146,303,143,298,220,261"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="258,258,280,295,274,294,255,263"/>
+<area shape="poly" id="edge9_Node000007_Node000003" title=" " alt="" coords="399,260,329,303,327,298,394,261"/>
+<area shape="poly" id="edge11_Node000008_Node000003" title=" " alt="" coords="291,106,304,130,314,156,320,208,314,260,305,295,301,292,309,260,315,208,309,157,299,132,290,112"/>
+<area shape="poly" id="edge12_Node000008_Node000007" title=" " alt="" coords="300,106,357,155,384,187,406,220,401,219,380,190,353,159,299,112"/>
+<area shape="rect" id="Node000009" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="177,157,299,184"/>
+<area shape="poly" id="edge13_Node000008_Node000009" title=" " alt="" coords="276,107,256,145,251,142,272,111"/>
+<area shape="poly" id="edge15_Node000009_Node000005" title=" " alt="" coords="241,183,247,218,242,216,238,187"/>
+<area shape="poly" id="edge14_Node000009_Node000006" title=" " alt="" coords="217,186,164,226,161,221,221,183"/>
+<area shape="poly" id="edge16_Node000009_Node000007" title=" " alt="" coords="271,182,376,226,371,227,270,188"/>
+</map>

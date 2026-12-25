@@ -1,0 +1,28 @@
+<map id="util/yss_tactileSwitch.cpp" name="util/yss_tactileSwitch.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="283,5,470,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="258,157,345,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="303,35,267,54,251,67,237,82,233,99,239,115,252,131,270,148,265,148,248,135,234,118,228,99,233,80,247,63,265,49,307,32"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="596,81,668,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="422,31,584,78,579,80,422,36"/>
+<area shape="rect" id="Node000004" href="$tactileSwitch_8h.html" title="Debounced tactile switch / push&#45;button handler registration APIs." alt="" coords="380,81,522,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="390,31,429,70,424,70,389,36"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="346,232,417,260"/>
+<area shape="poly" id="edge16_Node000001_Node000005" title=" " alt="" coords="462,31,503,49,521,63,536,80,545,102,544,124,534,146,517,166,473,201,426,228,424,223,470,196,514,162,529,143,539,123,540,103,531,82,518,67,501,54,462,36"/>
+<area shape="rect" id="Node000006" href="$runtime_8h.html" title="System runtime monotonic clock query and control APIs." alt="" coords="247,81,356,109"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="365,32,328,72,324,68,361,35"/>
+<area shape="rect" id="Node000007" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="50,81,172,109"/>
+<area shape="poly" id="edge9_Node000001_Node000007" title=" " alt="" coords="327,36,174,79,172,74,331,31"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="427,108,343,152,341,147,422,110"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="447,108,396,220,392,216,443,110"/>
+<area shape="poly" id="edge8_Node000006_Node000002" title=" " alt="" coords="303,107,304,142,299,140,300,111"/>
+<area shape="poly" id="edge7_Node000006_Node000005" title=" " alt="" coords="317,107,339,128,359,155,372,187,379,219,375,216,367,188,354,158,335,132,316,112"/>
+<area shape="poly" id="edge10_Node000007_Node000002" title=" " alt="" coords="145,107,256,149,251,152,145,112"/>
+<area shape="rect" id="Node000008" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,157,121,184"/>
+<area shape="poly" id="edge11_Node000007_Node000008" title=" " alt="" coords="105,107,88,144,83,142,102,111"/>
+<area shape="rect" id="Node000010" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="145,157,234,184"/>
+<area shape="poly" id="edge14_Node000007_Node000010" title=" " alt="" coords="126,107,167,145,162,146,125,112"/>
+<area shape="poly" id="edge12_Node000008_Node000005" title=" " alt="" coords="122,181,333,231,330,235,121,186"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="5,232,137,260"/>
+<area shape="poly" id="edge13_Node000008_Node000009" title=" " alt="" coords="73,183,74,217,68,216,69,187"/>
+<area shape="poly" id="edge15_Node000010_Node000005" title=" " alt="" coords="224,182,336,226,331,227,223,188"/>
+</map>

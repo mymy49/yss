@@ -1,0 +1,16 @@
+<map id="yss/hmalloc.h" name="yss/hmalloc.h">
+<area shape="rect" id="Node000001" title="Heap memory allocation helpers and synchronization primitives for the YSS heap manager." alt="" coords="397,5,509,33"/>
+<area shape="rect" id="Node000002" href="$yss__FunctionQueue_8cpp.html" title=" " alt="" coords="5,81,205,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="381,38,168,83,167,78,383,33"/>
+<area shape="rect" id="Node000003" href="$yss__TaskManager_8cpp.html" title=" " alt="" coords="229,81,416,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="419,40,347,83,344,78,414,42"/>
+<area shape="rect" id="Node000004" href="$yss_8h.html" title="Core system initialization and top&#45;level helper declarations for YSS OS." alt="" coords="491,81,546,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="476,42,509,81,504,80,474,47"/>
+<area shape="rect" id="Node000005" href="$yss__init_8cpp.html" title=" " alt="" coords="391,157,515,184"/>
+<area shape="poly" id="edge6_Node000001_Node000005" title=" " alt="" coords="455,47,455,157,451,155,451,50"/>
+<area shape="rect" id="Node000007" href="$yss__scheduler_8cpp.html" title=" " alt="" coords="570,81,736,109"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="503,36,620,80,615,81,502,41"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="499,119,466,159,463,154,494,121"/>
+<area shape="rect" id="Node000006" href="$yss__msp__default_8cpp.html" title=" " alt="" coords="540,157,724,184"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="552,115,614,157,609,156,550,120"/>
+</map>

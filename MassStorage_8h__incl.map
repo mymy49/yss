@@ -1,0 +1,18 @@
+<map id="hal/MassStorage.h" name="hal/MassStorage.h">
+<area shape="rect" id="Node000001" title="Hardware Abstraction Layer (HAL) interface for block&#45;based mass storage devices." alt="" coords="118,5,259,33"/>
+<area shape="rect" id="Node000002" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="128,81,249,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="189,31,191,66,186,65,187,36"/>
+<area shape="rect" id="Node000004" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,157,121,184"/>
+<area shape="poly" id="edge9_Node000001_Node000004" title=" " alt="" coords="167,36,144,56,118,83,99,113,84,144,79,141,94,111,114,79,141,52,171,32"/>
+<area shape="rect" id="Node000007" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="256,157,345,184"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="209,31,237,52,264,79,282,110,295,143,290,141,277,113,260,83,234,56,209,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="145,157,232,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="190,107,191,142,186,140,187,111"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="166,111,106,151,103,146,169,107"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="209,107,271,148,265,149,208,112"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="213,232,284,260"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="103,182,205,225,201,228,102,187"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="5,232,137,260"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="73,183,74,217,68,216,69,187"/>
+<area shape="poly" id="edge7_Node000007_Node000005" title=" " alt="" coords="293,184,268,222,265,218,289,186"/>
+</map>

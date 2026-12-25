@@ -1,0 +1,16 @@
+<map id="drv/Hbi.h" name="drv/Hbi.h">
+<area shape="rect" id="Node000001" title="HyperBus Interface (HBI) base driver class header file." alt="" coords="180,5,260,33"/>
+<area shape="rect" id="Node000002" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="145,81,200,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,31,191,70,187,66,210,36"/>
+<area shape="rect" id="Node000007" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="224,81,313,109"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="230,31,254,68,249,68,228,36"/>
+<area shape="rect" id="Node000003" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,157,121,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="152,111,103,149,100,145,156,107"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="145,157,232,184"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="176,107,185,142,180,141,174,112"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="197,232,268,260"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="100,182,192,224,188,227,99,187"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,232,137,260"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="73,183,74,217,68,216,69,187"/>
+<area shape="poly" id="edge7_Node000007_Node000004" title=" " alt="" coords="268,108,241,218,237,216,263,110"/>
+</map>

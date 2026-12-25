@@ -1,0 +1,5 @@
+<map id="MassStorage" name="MassStorage">
+<area shape="rect" id="Node000001" title="Abstract base class for block&#45;oriented mass storage devices (SD cards, USB MSC, eMMC)." alt="" coords="5,81,111,109"/>
+<area shape="rect" id="Node000002" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="27,5,89,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="60,47,61,81,55,80,56,51"/>
+</map>

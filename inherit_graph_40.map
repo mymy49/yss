@@ -1,0 +1,5 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$classPointerDevice.html" title="Hardware abstraction base class for pointing devices (touchscreens, mice, touchpads)." alt="" coords="5,5,118,33"/>
+<area shape="rect" id="Node000001" href="$classResistiveTouch.html" title="HAL base class for resistive touchscreen controllers, adding linear ADC&#45;to&#45;screen calibration." alt="" coords="166,5,284,33"/>
+<area shape="poly" id="edge39_Node000000_Node000001" title=" " alt="" coords="133,17,168,19,163,19,133,22"/>
+</map>

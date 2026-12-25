@@ -1,0 +1,5 @@
+<map id="PwmCh2" name="PwmCh2">
+<area shape="rect" id="Node000001" title="Channel&#45;2 specialization tag inheriting from Pwm." alt="" coords="5,81,84,109"/>
+<area shape="rect" id="Node000002" href="$classPwm.html" title="Abstract HAL base class defining frequency, start/stop, and duty&#45;cycle control for a PWM channel." alt="" coords="18,5,71,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="46,47,47,81,42,80,43,51"/>
+</map>

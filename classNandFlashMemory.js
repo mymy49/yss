@@ -1,0 +1,26 @@
+var classNandFlashMemory =
+[
+    [ "NandFlashMemory", "classNandFlashMemory.html#aba3999b357d65cbd7aa67525ad4cfb37", null ],
+    [ "~NandFlashMemory", "classNandFlashMemory.html#ac72bf07559bdad53254b774652a9368e", null ],
+    [ "getBlockCount", "classNandFlashMemory.html#a9bde4f1e0f0ef4c8bc3614d22db305d8", null ],
+    [ "getCachePageData", "classNandFlashMemory.html#aa69f963c4cbb1c2b43a72dfc8ee76ad3", null ],
+    [ "getCapacity", "classNandFlashMemory.html#af01832bf3293ebf2862055884f9b20c9", null ],
+    [ "getJedecId", "classNandFlashMemory.html#ae9e0a074cfa216088138ee1ee7f1ab1c", null ],
+    [ "getPageCount", "classNandFlashMemory.html#a469fdbe8f636f0cbf0b171cd0ab37f7f", null ],
+    [ "getPageSize", "classNandFlashMemory.html#aa0c8e89f76e25ed2f27e7afafb1c7e07", null ],
+    [ "getSpareSize", "classNandFlashMemory.html#a2481c062152820085b95bc299b23ae27", null ],
+    [ "initializeNandFlashMemory", "classNandFlashMemory.html#ae135e328250ae68da32decfc659fb906", null ],
+    [ "isBadBlock", "classNandFlashMemory.html#ad9e0bd5b4a0fe959939104861aa47c10", null ],
+    [ "readJedecId", "classNandFlashMemory.html#abc67918eb62596f4b5fd4472fac1aa40", null ],
+    [ "readPageData", "classNandFlashMemory.html#a37ce1f38f180f4a412bfb6ab31be6363", null ],
+    [ "readPageDataToCache", "classNandFlashMemory.html#a4858d6cd5776c72b2a960a73db0aa875", null ],
+    [ "readPageSpare", "classNandFlashMemory.html#a73f5526c9e5f1aac524ecc448e1e0ba5", null ],
+    [ "reset", "classNandFlashMemory.html#a7699517f3dba59667b321f3c8eb550a0", null ],
+    [ "mBadBlockMarker", "classNandFlashMemory.html#acb9eb738fdf4368e2223b69f9d872530", null ],
+    [ "mBlockCount", "classNandFlashMemory.html#a7cd244d6191297d1010b7b7e1f4fe1c6", null ],
+    [ "mPageBuffer", "classNandFlashMemory.html#ab853f7ffe762b5c3f30d11da67037f45", null ],
+    [ "mPageCount", "classNandFlashMemory.html#ae873735afa2195b851840308c9b246fc", null ],
+    [ "mPageSize", "classNandFlashMemory.html#a503fd4ed6301970fc49c292a72d9ef85", null ],
+    [ "mSpareBuffer", "classNandFlashMemory.html#ac8cb0a5543982bafacac4374cf8958c0", null ],
+    [ "mSpareSize", "classNandFlashMemory.html#aff789cda1b4735515f9dcbd0451e21c2", null ]
+];

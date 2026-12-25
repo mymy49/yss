@@ -1,0 +1,13 @@
+<map id="hal/hal_NandFlashMemory.cpp" name="hal/hal_NandFlashMemory.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="47,5,267,33"/>
+<area shape="rect" id="Node000002" href="$NandFlashMemory_8h.html" title="Abstract Hardware Abstraction Layer (HAL) base class for NAND flash memory devices." alt="" coords="5,81,184,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="144,36,118,71,113,68,147,31"/>
+<area shape="rect" id="Node000005" href="$string_8h.html" title="Extended memory copy and fill functions for the YSS framework." alt="" coords="179,157,250,184"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="168,31,185,54,198,80,208,111,214,142,209,140,203,112,193,82,180,57,167,36"/>
+<area shape="rect" id="Node000003" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="60,157,150,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="97,107,104,142,98,141,95,112"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="122,232,192,260"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="116,182,142,220,137,220,113,187"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="207,184,178,222,175,218,202,186"/>
+<area shape="poly" id="edge5_Node000005_Node000005" title=" " alt="" coords="250,154,268,157,276,170,274,179,266,185,264,180,269,176,271,171,265,162,250,159"/>
+</map>

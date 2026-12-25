@@ -1,0 +1,9 @@
+<map id="yss/Area.h" name="yss/Area.h">
+<area shape="rect" id="Node000001" title="2D rectangular area descriptor combining Position and Size." alt="" coords="179,5,269,33"/>
+<area shape="rect" id="Node000002" href="$TouchEventDispatcher_8h.html" title="Region&#45;based touch event hit&#45;testing and callback dispatcher." alt="" coords="27,81,229,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="197,41,147,83,143,78,193,44"/>
+<area shape="rect" id="Node000004" href="$yss__Area_8cpp.html" title=" " alt="" coords="253,81,387,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="254,40,306,80,300,81,253,45"/>
+<area shape="rect" id="Node000003" href="$yss__TouchEventDispatcher_8cpp.html" title=" " alt="" coords="5,157,251,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="130,123,130,157,126,155,126,126"/>
+</map>

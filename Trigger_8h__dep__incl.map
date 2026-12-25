@@ -1,0 +1,19 @@
+<map id="yss/Trigger.h" name="yss/Trigger.h">
+<area shape="rect" id="Node000001" title="Trigger base class for scheduler&#45;managed one&#45;shot execution." alt="" coords="378,5,481,33"/>
+<area shape="rect" id="Node000002" href="$TaskManager_8h.html" title="Multi&#45;worker task group manager supporting atomic transitions between task sets." alt="" coords="65,81,208,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="361,39,190,83,188,78,365,35"/>
+<area shape="rect" id="Node000004" href="$TouchEventDispatcher_8h.html" title="Region&#45;based touch event hit&#45;testing and callback dispatcher." alt="" coords="253,81,454,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="408,43,369,83,366,78,403,45"/>
+<area shape="rect" id="Node000006" href="$yss_8h.html" title="Core system initialization and top&#45;level helper declarations for YSS OS." alt="" coords="506,81,561,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="461,39,518,81,513,80,460,45"/>
+<area shape="rect" id="Node000009" href="$yss__Trigger_8cpp.html" title=" " alt="" coords="586,81,732,109"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="485,35,621,80,615,81,485,41"/>
+<area shape="rect" id="Node000003" href="$yss__TaskManager_8cpp.html" title=" " alt="" coords="5,157,193,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="125,121,108,158,104,154,121,124"/>
+<area shape="rect" id="Node000005" href="$yss__TouchEventDispatcher_8cpp.html" title=" " alt="" coords="216,157,462,184"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="350,122,344,158,340,154,346,126"/>
+<area shape="rect" id="Node000007" href="$yss__init_8cpp.html" title=" " alt="" coords="486,157,610,184"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="541,122,548,158,544,155,538,126"/>
+<area shape="rect" id="Node000008" href="$yss__msp__default_8cpp.html" title=" " alt="" coords="635,157,819,184"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="576,109,695,156,690,156,575,115"/>
+</map>

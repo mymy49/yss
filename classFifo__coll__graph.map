@@ -1,0 +1,5 @@
+<map id="Fifo" name="Fifo">
+<area shape="rect" id="Node000001" title="A circular First&#45;In&#45;First&#45;Out (FIFO) byte buffer class with built&#45;in mutex support." alt="" coords="14,81,59,109"/>
+<area shape="rect" id="Node000002" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,5,68,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="38,47,39,81,34,80,35,51"/>
+</map>

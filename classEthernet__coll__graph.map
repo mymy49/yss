@@ -1,0 +1,5 @@
+<map id="Ethernet" name="Ethernet">
+<area shape="rect" id="Node000001" title="Abstract HAL base class for Ethernet MAC controllers using ring&#45;mode DMA descriptors." alt="" coords="41,128,117,156"/>
+<area shape="rect" id="Node000002" href="$structEthernet_1_1DmaDesc.html" title="4&#45;word Ethernet DMA descriptor (DES0..DES3) aligned to an 8&#45;byte boundary." alt="" coords="5,5,153,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="81,47,82,128,76,127,77,50"/>
+</map>

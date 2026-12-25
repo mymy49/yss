@@ -1,0 +1,18 @@
+<map id="QuadspiNandFlashMemory::config_t" name="QuadspiNandFlashMemory::config_t">
+<area shape="rect" id="Node000001" title="Initialization configuration structure for a QSPI&#45;connected NAND flash device." alt="" coords="15,384,212,429"/>
+<area shape="rect" id="Node000002" href="$classQuadspi.html" title="Abstract base driver class for Quad&#45;SPI (QSPI) serial flash and memory controllers." alt="" coords="129,183,203,211"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,225,122,385,117,383,156,226"/>
+<area shape="rect" id="Node000003" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="14,82,59,110"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="66,117,151,181,146,184,66,122"/>
+<area shape="rect" id="Node000008" href="$classGpio.html" title="Fallback stub GPIO driver class compiled when no supported MCU target is defined." alt="" coords="42,183,93,211"/>
+<area shape="poly" id="edge8_Node000008_Node000003" title=" " alt="" coords="45,122,66,182,60,183,45,127"/>
+<area shape="rect" id="Node000004" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,5,68,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="37,46,39,82,34,82,36,51"/>
+<area shape="rect" id="Node000005" href="$structQuadspi_1_1specification__t.html" title="Device&#45;level QSPI flash/memory clock and capacity specification." alt="" coords="83,82,259,110"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="171,123,169,183,164,182,169,128"/>
+<area shape="rect" id="Node000006" href="$structQuadspi_1_1dataform__t.html" title="Per&#45;transaction data framing configuration for QSPI transfers." alt="" coords="283,82,438,110"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="325,120,255,161,202,185,199,180,253,157,329,116"/>
+<area shape="rect" id="Node000007" href="$structpin__t.html" title="Structure representing a specific GPIO pin mapping." alt="" coords="48,284,102,311"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="87,324,109,384,103,384,83,328"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="70,223,77,283,71,283,69,228"/>
+</map>

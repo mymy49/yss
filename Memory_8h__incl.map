@@ -1,0 +1,8 @@
+<map id="hal/Memory.h" name="hal/Memory.h">
+<area shape="rect" id="Node000001" title="Hardware Abstraction Layer (HAL) interface for byte&#45;addressable non&#45;volatile memory devices." alt="" coords="5,5,115,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="25,157,95,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="56,31,47,81,47,108,54,142,49,142,41,109,41,81,55,36"/>
+<area shape="rect" id="Node000003" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="57,81,146,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="68,31,89,67,84,68,67,36"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="96,108,77,145,73,141,92,111"/>
+</map>

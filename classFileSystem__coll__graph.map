@@ -1,0 +1,7 @@
+<map id="FileSystem" name="FileSystem">
+<area shape="rect" id="Node000001" title="Abstract base class for block&#45;device file system implementations (e.g., FAT32)." alt="" coords="11,183,105,211"/>
+<area shape="rect" id="Node000002" href="$classMassStorage.html" title="Abstract base class for block&#45;oriented mass storage devices (SD cards, USB MSC, eMMC)." alt="" coords="5,82,111,110"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="60,124,61,183,55,182,56,127"/>
+<area shape="rect" id="Node000003" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="27,5,89,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="59,46,61,82,55,82,57,51"/>
+</map>

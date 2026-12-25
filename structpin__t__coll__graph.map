@@ -1,0 +1,9 @@
+<map id="pin_t" name="pin_t">
+<area shape="rect" id="Node000001" title="Structure representing a specific GPIO pin mapping." alt="" coords="10,260,63,288"/>
+<area shape="rect" id="Node000002" href="$classGpio.html" title="Fallback stub GPIO driver class compiled when no supported MCU target is defined." alt="" coords="11,159,62,187"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="39,202,39,260,34,259,34,204"/>
+<area shape="rect" id="Node000003" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="14,82,59,110"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="37,123,39,159,34,159,36,128"/>
+<area shape="rect" id="Node000004" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,5,68,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="37,46,39,82,34,82,36,51"/>
+</map>

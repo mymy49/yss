@@ -1,0 +1,10 @@
+<map id="Sdmmc" name="Sdmmc">
+<area shape="rect" id="Node000001" title="Abstract base driver class for SD/MMC host controller peripherals." alt="" coords="42,157,112,184"/>
+<area shape="rect" id="Node000002" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="5,81,50,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="46,120,71,156,65,157,43,124"/>
+<area shape="rect" id="Node000003" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="46,5,108,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="59,49,39,82,34,79,60,44"/>
+<area shape="rect" id="Node000004" href="$classMassStorage.html" title="Abstract base class for block&#45;oriented mass storage devices (SD cards, USB MSC, eMMC)." alt="" coords="74,81,179,109"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="95,44,120,80,115,81,94,49"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="111,121,88,158,84,154,106,123"/>
+</map>

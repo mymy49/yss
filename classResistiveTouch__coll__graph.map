@@ -1,0 +1,7 @@
+<map id="ResistiveTouch" name="ResistiveTouch">
+<area shape="rect" id="Node000001" title="HAL base class for resistive touchscreen controllers, adding linear ADC&#45;to&#45;screen calibration." alt="" coords="61,106,179,134"/>
+<area shape="rect" id="Node000002" href="$classPointerDevice.html" title="Hardware abstraction base class for pointing devices (touchscreens, mice, touchpads)." alt="" coords="5,5,118,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="79,44,115,105,110,106,75,49"/>
+<area shape="rect" id="Node000003" href="$classPosition.html" title="Represents a 2D signed (X, Y) coordinate pair with optional clamping limits." alt="" coords="142,5,216,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="166,45,130,107,126,104,161,47"/>
+</map>

@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['o_20example_0',['Initialization &amp;amp; Block I/O Example',['../classSdmmc.html#autotoc_md26',1,'']]],
+  ['object_20oriented_20peripheral_20driver_20base_20interfaces_20drv_1',['Object-Oriented Peripheral Driver Base Interfaces (&lt;span class=&quot;tt&quot;&gt;drv/&lt;/span&gt;)',['../index.html#autotoc_md42',1,'']]],
+  ['one_20shot_20triggers_2',['2. Multitasking with Threads &amp;amp; One-Shot Triggers',['../index.html#autotoc_md60',1,'']]],
+  ['open_3',['open',['../classFileSystem.html#ae0fa1d84f232c6f999986d7f120cb4b5',1,'FileSystem']]],
+  ['open_5fsource_4',['Utilities, FileSystem Interface &amp;amp; Optimized Extensions (&lt;span class=&quot;tt&quot;&gt;util/&lt;/span&gt;, &lt;span class=&quot;tt&quot;&gt;yss/&lt;/span&gt;, &lt;span class=&quot;tt&quot;&gt;std_ext/&lt;/span&gt;, &lt;span class=&quot;tt&quot;&gt;open_source/&lt;/span&gt;)',['../index.html#autotoc_md45',1,'']]],
+  ['operator_20delete_5',['operator delete',['../yss__hmalloc_8cpp.html#a84463ab8a197d40c563e550a9f9fe2cd',1,'yss_hmalloc.cpp']]],
+  ['operator_20delete_5b_5d_6',['operator delete[]',['../yss__hmalloc_8cpp.html#ae46776fedd7b0c677482d0788c92c9a9',1,'yss_hmalloc.cpp']]],
+  ['operator_20new_7',['operator new',['../yss__hmalloc_8cpp.html#a160dcabc54bbecfc69484678cafadb81',1,'yss_hmalloc.cpp']]],
+  ['operator_20new_5b_5d_8',['operator new[]',['../yss__hmalloc_8cpp.html#af2243bb4c2126b7b2b393e06090fbe59',1,'yss_hmalloc.cpp']]],
+  ['operator_2b_3d_9',['operator+=',['../classArea.html#ae7b0b2d4dca7726f171c47a249a45e9c',1,'Area::operator+=(Position obj)'],['../classArea.html#a1d210894d81c9f0a6c4525b5dbb15ce6',1,'Area::operator+=(Size obj)'],['../classPosition.html#a8b34dd2129493c1e875a853c4beed1cb',1,'Position::operator+=()'],['../classSize.html#a2491debc5435b665cb66da02ae8f73b7',1,'Size::operator+=()']]],
+  ['operator_2d_3d_10',['operator-=',['../classArea.html#a91a9390fd1d0a76cc10befcddc0295c6',1,'Area::operator-=(Position obj)'],['../classArea.html#ad6bcb3dffc31fe90ea190a6c46bf8892',1,'Area::operator-=(Size obj)'],['../classPosition.html#a04149c80f36e63078d14492f6d224042',1,'Position::operator-=()'],['../classSize.html#a1a28fa182c0fdb70b4fef182c1aa5384',1,'Size::operator-=()']]],
+  ['operator_3d_11',['operator=',['../classArea.html#af458b0f7ca60e079c23c43e89ef8be95',1,'Area::operator=(Position obj)'],['../classArea.html#a7de90c9176173789d6b8201954836abf',1,'Area::operator=(Size obj)'],['../classPosition.html#ac80bb597f266a70446c83c997675b102',1,'Position::operator=()'],['../classSize.html#a71e715754854b49d3acddc11cc6504e5',1,'Size::operator=()']]],
+  ['optimization_12',['Design Philosophy: Preemptive Time-Slicing &amp;amp; &lt;span class=&quot;tt&quot;&gt;yield()&lt;/span&gt; Optimization',['../index.html#autotoc_md39',1,'']]],
+  ['optimized_20extensions_20util_20yss_20std_5fext_20open_5fsource_13',['Utilities, FileSystem Interface &amp;amp; Optimized Extensions (&lt;span class=&quot;tt&quot;&gt;util/&lt;/span&gt;, &lt;span class=&quot;tt&quot;&gt;yss/&lt;/span&gt;, &lt;span class=&quot;tt&quot;&gt;std_ext/&lt;/span&gt;, &lt;span class=&quot;tt&quot;&gt;open_source/&lt;/span&gt;)',['../index.html#autotoc_md45',1,'']]],
+  ['oriented_20peripheral_20driver_20base_20interfaces_20drv_14',['Object-Oriented Peripheral Driver Base Interfaces (&lt;span class=&quot;tt&quot;&gt;drv/&lt;/span&gt;)',['../index.html#autotoc_md42',1,'']]],
+  ['os_15',['yss OS (Yi Sun-Sin OS)',['../index.html',1,'']]],
+  ['os_20the_20story_20philosophy_16',['What is yss OS? (The Story &amp;amp; Philosophy)',['../index.html#autotoc_md35',1,'']]],
+  ['os_20yi_20sun_20sin_20os_17',['yss OS (Yi Sun-Sin OS)',['../index.html',1,'']]],
+  ['out_5fof_5fchannel_18',['OUT_OF_CHANNEL',['../error_8h.html#ac7659d73a8cdedc08e9f566bb406689ca9f9702d58a67c3a243a447583cc0eb86',1,'error.h']]],
+  ['out_5fof_5frange_19',['OUT_OF_RANGE',['../error_8h.html#ac7659d73a8cdedc08e9f566bb406689ca3f26dd98dc0ab63a635667a0c49fc709',1,'error.h']]],
+  ['output_20configuration_20',['Usage Example (Output Configuration)',['../Gpio_8h.html#autotoc_md15',1,'']]],
+  ['overflow_21',['OVERFLOW',['../error_8h.html#ac7659d73a8cdedc08e9f566bb406689ca07df634c8cb7e4cafe8b14c4172e3de7',1,'error.h']]],
+  ['oversize_22',['OVERSIZE',['../error_8h.html#ac7659d73a8cdedc08e9f566bb406689ca75d954b3be01715d6e0ae5b32deb09c6',1,'error.h']]],
+  ['overview_23',['Key Features &amp;amp; Module Overview',['../index.html#autotoc_md37',1,'']]]
+];

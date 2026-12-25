@@ -1,0 +1,25 @@
+var classTactileSwitch =
+[
+    [ "TactileSwitch", "classTactileSwitch.html#a4c8f164615ff98ea5cb0049fd3639538", null ],
+    [ "~TactileSwitch", "classTactileSwitch.html#aec32344c3d8e34a14172e18f90870384", null ],
+    [ "countdown", "classTactileSwitch.html#abff1871d65d484a8d0345c7f3bebab7f", null ],
+    [ "countup", "classTactileSwitch.html#ade65b03951b429a5167046fd8c672830", null ],
+    [ "delayForRepeatTime", "classTactileSwitch.html#aafdac471abe76b730b3dbee5d43c5265", null ],
+    [ "getAcceptTime", "classTactileSwitch.html#aee6ed8c4cea19ac9cc9742043afdc38b", null ],
+    [ "getDeadTime", "classTactileSwitch.html#a347f989821d8d4a612af0ef51eb581c8", null ],
+    [ "handle", "classTactileSwitch.html#a287cbe7ffa04d8d55a3c94586f4386f8", null ],
+    [ "isDetect", "classTactileSwitch.html#a98066ae3fdefe7cf0a251450e5fc053a", null ],
+    [ "reset", "classTactileSwitch.html#a9ec91b86e86baa38b97b0ff696b71b6e", null ],
+    [ "setCountDown", "classTactileSwitch.html#ad5366b8837b349414db8362e567360ca", null ],
+    [ "setCountDownWithRepeat", "classTactileSwitch.html#a19691fbc4a3cb18d133d45b549529743", null ],
+    [ "setCountUp", "classTactileSwitch.html#afce54201b736aefdaaa77bd595759fc5", null ],
+    [ "setCountUpWithRepeat", "classTactileSwitch.html#a0b16ed4332bec719e228b28ce4202d24", null ],
+    [ "setCycle", "classTactileSwitch.html#a252d9c3bac6e59eeba8e2d2174cc5303", null ],
+    [ "setDeadTime", "classTactileSwitch.html#a356ad9cc154bbc73749d485ec7c5756f", null ],
+    [ "setFlag", "classTactileSwitch.html#a5d2761808c634035b87289fbc83b0693", null ],
+    [ "setPush", "classTactileSwitch.html#a78cd9f5074a273cbf987601a61836f43", null ],
+    [ "setPush", "classTactileSwitch.html#ab64c411660aee1bd52a89b01e435a7dd", null ],
+    [ "setPushWithRepeat", "classTactileSwitch.html#a1ec315781336a5235976becaacf2a931", null ],
+    [ "setRelease", "classTactileSwitch.html#a2718c313fc4ffb7b3029b7999f9ee4df", null ],
+    [ "waitWhileDeadtime", "classTactileSwitch.html#a1df3e779e73e003644d8148e740e83f3", null ]
+];

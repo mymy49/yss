@@ -1,0 +1,105 @@
+<map id="yss/scheduler.h" name="yss/scheduler.h">
+<area shape="rect" id="Node000001" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="1592,5,1713,33"/>
+<area shape="rect" id="Node000002" href="$Dma2d_8h.html" title="DMA2D (Chrom&#45;Art Accelerator) 2D graphics driver class header file." alt="" coords="5,81,111,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1574,23,857,44,433,61,257,72,124,84,112,85,110,80,123,78,257,67,433,56,856,39,1579,21"/>
+<area shape="rect" id="Node000003" href="$Exti_8h.html" title="External Interrupt (EXTI) driver class header file." alt="" coords="135,81,218,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="1574,23,906,42,516,60,353,71,230,84,220,85,217,81,230,78,353,66,515,55,906,37,1578,21"/>
+<area shape="rect" id="Node000004" href="$drv__I2c_8cpp.html" title=" " alt="" coords="242,81,362,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1574,21,1369,27,1072,36,727,54,376,84,364,85,362,80,375,78,726,48,1072,30,1369,21,1579,21"/>
+<area shape="rect" id="Node000005" href="$drv__Spi_8cpp.html" title=" " alt="" coords="387,81,508,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="1574,22,1390,29,1129,39,827,56,521,84,509,85,508,80,520,78,827,51,1128,33,1390,23,1579,21"/>
+<area shape="rect" id="Node000006" href="$drv__Uart_8cpp.html" title=" " alt="" coords="532,81,661,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="1574,23,1189,42,933,60,674,84,662,85,661,80,674,78,933,54,1189,37,1579,22"/>
+<area shape="rect" id="Node000007" href="$drv__Watchdog_8cpp.html" title=" " alt="" coords="686,81,851,109"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="1574,25,1265,49,864,84,852,85,851,80,863,78,1265,43,1579,25"/>
+<area shape="rect" id="Node000008" href="$MassStorage_8h.html" title="Hardware Abstraction Layer (HAL) interface for block&#45;based mass storage devices." alt="" coords="875,81,1017,109"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="1574,27,1332,51,1029,84,1018,85,1017,80,1028,78,1332,46,1579,26"/>
+<area shape="rect" id="Node000014" href="$PointerDevice_8h.html" title="Hardware Abstraction Layer (HAL) interface for pointing input devices." alt="" coords="1041,81,1190,109"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="1574,31,1191,86,1190,81,1579,30"/>
+<area shape="rect" id="Node000020" href="$UsbClass_8h.html" title="Base USB device class driver definitions and standard descriptor structures." alt="" coords="1391,81,1552,109"/>
+<area shape="poly" id="edge19_Node000001_Node000020" title=" " alt="" coords="1609,39,1504,83,1503,78,1604,40"/>
+<area shape="rect" id="Node000029" href="$FunctionQueue_8h.html" title="Sequential asynchronous function execution queue class." alt="" coords="1575,81,1730,109"/>
+<area shape="poly" id="edge32_Node000001_Node000029" title=" " alt="" coords="1654,47,1655,82,1651,79,1651,51"/>
+<area shape="rect" id="Node000031" href="$yss__ElapsedTime_8cpp.html" title=" " alt="" coords="1754,81,1940,109"/>
+<area shape="poly" id="edge34_Node000001_Node000031" title=" " alt="" coords="1702,36,1815,81,1810,80,1701,41"/>
+<area shape="rect" id="Node000032" href="$yss__Fifo_8cpp.html" title=" " alt="" coords="1964,81,2090,109"/>
+<area shape="poly" id="edge35_Node000001_Node000032" title=" " alt="" coords="1729,33,1966,81,1961,81,1728,38"/>
+<area shape="rect" id="Node000033" href="$yss__Period_8cpp.html" title=" " alt="" coords="2114,81,2258,109"/>
+<area shape="poly" id="edge36_Node000001_Node000033" title=" " alt="" coords="1729,28,2102,78,2117,83,2111,83,2102,84,1729,33"/>
+<area shape="rect" id="Node000034" href="$yss__Timeout_8cpp.html" title=" " alt="" coords="2281,81,2438,109"/>
+<area shape="poly" id="edge37_Node000001_Node000034" title=" " alt="" coords="1729,24,1970,46,2270,78,2284,82,2278,82,2270,84,1970,52,1729,30"/>
+<area shape="rect" id="Node000035" href="$yss__tactileSwitch_8cpp.html" title=" " alt="" coords="2462,81,2648,109"/>
+<area shape="poly" id="edge38_Node000001_Node000035" title=" " alt="" coords="1729,23,2044,44,2450,78,2464,82,2459,82,2450,84,2043,50,1729,28"/>
+<area shape="rect" id="Node000036" href="$yss_8h.html" title="Core system initialization and top&#45;level helper declarations for YSS OS." alt="" coords="1200,157,1255,184"/>
+<area shape="poly" id="edge39_Node000001_Node000036" title=" " alt="" coords="1574,23,1489,30,1394,41,1309,58,1277,69,1254,83,1242,99,1234,119,1229,158,1225,154,1229,118,1237,97,1251,79,1275,64,1308,53,1393,35,1489,25,1579,22"/>
+<area shape="rect" id="Node000039" href="$Thread_8h.html" title="Thread base class for scheduler&#45;managed thread objects." alt="" coords="2672,81,2777,109"/>
+<area shape="poly" id="edge42_Node000001_Node000039" title=" " alt="" coords="1729,19,1897,23,2128,33,2393,51,2661,78,2675,83,2669,83,2660,84,2392,56,2128,39,1897,29,1729,24"/>
+<area shape="rect" id="Node000041" href="$Trigger_8h.html" title="Trigger base class for scheduler&#45;managed one&#45;shot execution." alt="" coords="1264,81,1366,109"/>
+<area shape="poly" id="edge44_Node000001_Node000041" title=" " alt="" coords="1580,36,1367,85,1366,80,1574,37"/>
+<area shape="rect" id="Node000045" href="$yss__Mutex_8cpp.html" title=" " alt="" coords="2800,81,2945,109"/>
+<area shape="poly" id="edge50_Node000001_Node000045" title=" " alt="" coords="1729,19,2179,35,2481,53,2789,78,2803,82,2797,82,2788,84,2481,58,2178,41,1729,25"/>
+<area shape="rect" id="Node000046" href="$yss__cmalloc_8cpp.html" title=" " alt="" coords="2969,81,3123,109"/>
+<area shape="poly" id="edge51_Node000001_Node000046" title=" " alt="" coords="1729,19,2244,34,2597,51,2957,78,2971,82,2966,82,2956,84,2597,57,2244,39,1729,24"/>
+<area shape="rect" id="Node000047" href="$yss__hmalloc_8cpp.html" title=" " alt="" coords="3147,81,3302,109"/>
+<area shape="poly" id="edge52_Node000001_Node000047" title=" " alt="" coords="1729,18,1966,22,2313,31,2720,49,3136,78,3149,82,3144,82,3135,84,2720,54,2313,36,1966,27,1729,24"/>
+<area shape="rect" id="Node000048" href="$yss__lmalloc_8cpp.html" title=" " alt="" coords="3326,81,3478,109"/>
+<area shape="poly" id="edge53_Node000001_Node000048" title=" " alt="" coords="1729,18,1991,20,2382,28,2843,46,3081,60,3314,78,3328,82,3323,82,3314,84,3080,66,2842,51,2381,33,1991,25,1729,23"/>
+<area shape="rect" id="Node000049" href="$yss__scheduler_8cpp.html" title=" " alt="" coords="3502,81,3667,109"/>
+<area shape="poly" id="edge54_Node000001_Node000049" title=" " alt="" coords="1729,18,2014,19,2448,27,2963,45,3229,60,3490,78,3504,82,3499,82,3490,84,3229,65,2963,51,2448,32,2014,25,1729,23"/>
+<area shape="rect" id="Node000009" href="$Sdmmc_8h.html" title="SD/MMC host controller base driver class header file." alt="" coords="88,157,196,184"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="857,109,676,127,532,133,389,140,208,159,197,161,195,156,207,154,389,135,532,128,676,122,863,108"/>
+<area shape="rect" id="Node000011" href="$hal__MassStorage_8cpp.html" title=" " alt="" coords="220,157,403,184"/>
+<area shape="poly" id="edge10_Node000008_Node000011" title=" " alt="" coords="857,110,637,137,416,159,404,161,403,155,415,154,636,131,862,109"/>
+<area shape="rect" id="Node000012" href="$FileSystem_8h.html" title="Abstract file system base class for mass storage access." alt="" coords="427,157,558,184"/>
+<area shape="poly" id="edge11_Node000008_Node000012" title=" " alt="" coords="858,111,570,159,559,161,558,156,570,154,863,109"/>
+<area shape="rect" id="Node000010" href="$drv__Sdmmc_8cpp.html" title=" " alt="" coords="67,241,217,268"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="144,198,144,242,140,239,140,202"/>
+<area shape="rect" id="Node000013" href="$yss__FileSystem_8cpp.html" title=" " alt="" coords="349,241,524,268"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="477,196,447,243,444,238,473,199"/>
+<area shape="rect" id="Node000015" href="$ResistiveTouch_8h.html" title="Hardware Abstraction Layer (HAL) base class for 4&#45;wire resistive touchscreens." alt="" coords="582,157,736,184"/>
+<area shape="poly" id="edge14_Node000014_Node000015" title=" " alt="" coords="1023,111,737,159,736,154,1028,110"/>
+<area shape="rect" id="Node000017" href="$hal__PointerDevice_8cpp.html" title=" " alt="" coords="760,157,950,184"/>
+<area shape="poly" id="edge16_Node000014_Node000017" title=" " alt="" coords="1057,113,902,159,901,154,1052,114"/>
+<area shape="rect" id="Node000018" href="$TouchEventDispatcher_8h.html" title="Region&#45;based touch event hit&#45;testing and callback dispatcher." alt="" coords="975,157,1176,184"/>
+<area shape="poly" id="edge17_Node000014_Node000018" title=" " alt="" coords="1103,121,1084,158,1081,154,1099,124"/>
+<area shape="rect" id="Node000016" href="$hal__ResistiveTouch_8cpp.html" title=" " alt="" coords="548,241,744,268"/>
+<area shape="poly" id="edge15_Node000015_Node000016" title=" " alt="" coords="657,198,650,242,646,239,653,201"/>
+<area shape="rect" id="Node000019" href="$yss__TouchEventDispatcher_8cpp.html" title=" " alt="" coords="769,241,1014,268"/>
+<area shape="poly" id="edge18_Node000018_Node000019" title=" " alt="" coords="1035,191,922,243,920,238,1029,192"/>
+<area shape="rect" id="Node000021" href="$Usbd_8h.html" title="USB Device (USBD) peripheral controller driver class header file." alt="" coords="1847,157,1938,184"/>
+<area shape="poly" id="edge20_Node000020_Node000021" title=" " alt="" coords="1567,109,1829,154,1849,160,1844,160,1828,159,1567,114"/>
+<area shape="rect" id="Node000022" href="$UsbClass_8cpp.html" title=" " alt="" coords="1778,241,1954,268"/>
+<area shape="poly" id="edge31_Node000020_Node000022" title=" " alt="" coords="1567,109,1701,133,1755,144,1786,154,1811,173,1833,197,1861,241,1857,239,1828,200,1808,177,1783,159,1754,149,1700,138,1567,114"/>
+<area shape="rect" id="Node000026" href="$Audio10_8h.html" title="USB Audio Class 1.0 (UAC 1.0) base device class driver header." alt="" coords="1963,157,2116,184"/>
+<area shape="poly" id="edge25_Node000020_Node000026" title=" " alt="" coords="1567,107,1950,154,1965,158,1960,158,1950,159,1567,112"/>
+<area shape="rect" id="Node000027" href="$Cdc_8h.html" title="USB Communications Device Class (CDC) virtual COM port base driver header." alt="" coords="2140,157,2264,184"/>
+<area shape="poly" id="edge27_Node000020_Node000027" title=" " alt="" coords="1567,106,1726,121,1850,129,1973,137,2129,154,2142,158,2137,158,2128,159,1972,142,1849,134,1725,126,1567,112"/>
+<area shape="rect" id="Node000028" href="$DualCdc_8h.html" title="USB Dual Communications Device Class (Dual CDC) virtual COM port base driver header." alt="" coords="1618,157,1772,184"/>
+<area shape="poly" id="edge29_Node000020_Node000028" title=" " alt="" coords="1526,111,1658,156,1653,156,1526,117"/>
+<area shape="poly" id="edge21_Node000021_Node000022" title=" " alt="" coords="1886,198,1872,243,1869,238,1882,201"/>
+<area shape="rect" id="Node000023" href="$UsbClass__Audio10_8cpp.html" title=" " alt="" coords="1977,232,2126,277"/>
+<area shape="poly" id="edge22_Node000021_Node000023" title=" " alt="" coords="1932,189,2012,232,2007,231,1931,194"/>
+<area shape="rect" id="Node000024" href="$UsbClass__Cdc_8cpp.html" title=" " alt="" coords="2149,232,2298,277"/>
+<area shape="poly" id="edge23_Node000021_Node000024" title=" " alt="" coords="1954,184,2151,235,2146,235,1953,190"/>
+<area shape="rect" id="Node000025" href="$UsbClass__DualCdc_8cpp.html" title=" " alt="" coords="1606,232,1755,277"/>
+<area shape="poly" id="edge24_Node000021_Node000025" title=" " alt="" coords="1847,190,1738,234,1736,229,1842,191"/>
+<area shape="poly" id="edge26_Node000026_Node000023" title=" " alt="" coords="2045,198,2050,233,2046,230,2042,202"/>
+<area shape="poly" id="edge28_Node000027_Node000024" title=" " alt="" coords="2211,197,2220,233,2216,230,2208,202"/>
+<area shape="poly" id="edge30_Node000028_Node000025" title=" " alt="" coords="1692,198,1686,234,1683,230,1688,202"/>
+<area shape="rect" id="Node000030" href="$yss__FunctionQueue_8cpp.html" title=" " alt="" coords="2288,157,2487,184"/>
+<area shape="poly" id="edge33_Node000029_Node000030" title=" " alt="" coords="1746,106,2013,131,2277,154,2290,158,2285,158,2276,159,2012,137,1746,112"/>
+<area shape="rect" id="Node000037" href="$yss__init_8cpp.html" title=" " alt="" coords="1246,241,1371,268"/>
+<area shape="poly" id="edge40_Node000036_Node000037" title=" " alt="" coords="1252,193,1298,241,1293,240,1250,198"/>
+<area shape="rect" id="Node000038" href="$yss__msp__default_8cpp.html" title=" " alt="" coords="1038,241,1222,268"/>
+<area shape="poly" id="edge41_Node000036_Node000038" title=" " alt="" coords="1203,194,1146,243,1144,238,1198,195"/>
+<area shape="rect" id="Node000040" href="$yss__Thread_8cpp.html" title=" " alt="" coords="2650,157,2799,184"/>
+<area shape="poly" id="edge43_Node000039_Node000040" title=" " alt="" coords="2727,123,2727,158,2723,154,2723,126"/>
+<area shape="poly" id="edge47_Node000041_Node000018" title=" " alt="" coords="1261,113,1119,159,1118,154,1255,114"/>
+<area shape="poly" id="edge48_Node000041_Node000036" title=" " alt="" coords="1291,118,1244,159,1242,154,1286,120"/>
+<area shape="rect" id="Node000042" href="$TaskManager_8h.html" title="Multi&#45;worker task group manager supporting atomic transitions between task sets." alt="" coords="1280,157,1423,184"/>
+<area shape="poly" id="edge45_Node000041_Node000042" title=" " alt="" coords="1330,121,1347,157,1343,155,1327,125"/>
+<area shape="rect" id="Node000044" href="$yss__Trigger_8cpp.html" title=" " alt="" coords="1448,157,1594,184"/>
+<area shape="poly" id="edge49_Node000041_Node000044" title=" " alt="" coords="1367,112,1487,156,1481,156,1366,117"/>
+<area shape="rect" id="Node000043" href="$yss__TaskManager_8cpp.html" title=" " alt="" coords="1395,241,1582,268"/>
+<area shape="poly" id="edge46_Node000042_Node000043" title=" " alt="" coords="1387,190,1469,241,1464,240,1386,195"/>
+</map>

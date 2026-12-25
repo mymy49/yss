@@ -1,0 +1,5 @@
+<map id="Dma2d::CopyConfig" name="Dma2d::CopyConfig">
+<area shape="rect" id="Node000001" title="Configuration structure for rectangular image copy operations." alt="" coords="5,106,156,134"/>
+<area shape="rect" id="Node000002" href="$classSize.html" title="Represents a 2D unsigned (width, height) pair with configurable upper clamping bounds." alt="" coords="56,5,105,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,47,83,106,78,105,78,50"/>
+</map>

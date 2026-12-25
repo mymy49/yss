@@ -1,0 +1,63 @@
+<map id="Drv" name="Drv">
+<area shape="rect" id="Node000001" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="116,577,160,605"/>
+<area shape="rect" id="Node000003" href="$classAdc.html" title="Abstract base driver class for ADC (Analog&#45;to&#45;Digital Converter) peripherals." alt="" coords="228,5,273,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="137,562,141,451,151,299,160,221,172,149,187,88,206,44,229,26,226,31,210,47,192,90,177,150,165,221,157,299,146,451,142,562"/>
+<area shape="rect" id="Node000004" href="$classCan.html" title="Abstract base driver class for Classic CAN (Controller Area Network) peripherals." alt="" coords="228,57,274,85"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="137,561,143,460,154,323,174,189,188,135,206,96,228,78,226,83,210,99,193,137,180,190,159,324,148,460,143,562"/>
+<area shape="rect" id="Node000006" href="$classCapture.html" title="Abstract base driver class for hardware Input Capture peripherals." alt="" coords="214,109,287,137"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="138,562,144,470,157,349,177,230,190,183,206,148,221,135,219,140,210,151,195,185,182,232,162,349,150,471,143,562"/>
+<area shape="rect" id="Node000011" href="$classCrc.html" title="Abstract base driver class for hardware CRC (Cyclic Redundancy Check) peripherals." alt="" coords="230,161,272,189"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="139,561,146,480,160,374,179,271,192,230,206,200,230,182,228,186,210,203,197,232,184,273,165,374,152,480,144,562"/>
+<area shape="rect" id="Node000012" href="$classCrc32.html" title="Driver class for fixed&#45;polynomial hardware CRC&#45;32 calculation peripherals." alt="" coords="222,213,280,241"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="140,561,163,399,182,312,193,278,206,252,222,239,220,243,210,255,198,280,187,314,168,400,145,562"/>
+<area shape="rect" id="Node000013" href="$classDac.html" title="Driver class for dual&#45;channel hardware DAC (Digital&#45;to&#45;Analog Converter) peripherals." alt="" coords="228,265,274,293"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="137,562,140,510,150,443,171,371,186,336,206,304,228,287,226,292,210,308,191,339,176,373,156,444,145,510,142,562"/>
+<area shape="rect" id="Node000014" href="$classDma2d.html" title="Driver class for the hardware DMA2D (Chrom&#45;Art) 2D graphic accelerator." alt="" coords="216,317,285,345"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="139,561,145,518,156,465,176,408,206,356,222,343,219,348,210,359,181,411,161,466,150,519,144,562"/>
+<area shape="rect" id="Node000015" href="$classExti.html" title="External Interrupt (EXTI) controller driver class." alt="" coords="228,369,274,397"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="142,561,163,488,181,446,206,408,229,392,226,396,210,412,186,449,168,490,147,563"/>
+<area shape="rect" id="Node000016" href="$classGpio.html" title="Fallback stub GPIO driver class compiled when no supported MCU target is defined." alt="" coords="225,421,276,449"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="147,562,170,512,187,485,206,460,226,446,223,450,210,464,191,488,175,514,152,564"/>
+<area shape="rect" id="Node000017" href="$classI2c.html" title="Abstract base driver class for I2C (Inter&#45;Integrated Circuit) master peripherals." alt="" coords="230,473,271,501"/>
+<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="157,564,206,512,232,496,229,500,210,516,161,567"/>
+<area shape="rect" id="Node000018" href="$classI2s.html" title="Abstract base driver class for hardware I2S (Inter&#45;IC Sound) audio peripherals." alt="" coords="230,525,271,553"/>
+<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="172,573,232,546,228,550,176,576"/>
+<area shape="rect" id="Node000019" href="$classNvic.html" title="&lt; Base driver class providing clock/interrupt management infrastructure" alt="" coords="226,577,276,605"/>
+<area shape="poly" id="edge18_Node000001_Node000019" title=" " alt="" coords="174,589,227,589,223,593,177,593"/>
+<area shape="rect" id="Node000020" href="$classPbus.html" title="Driver class for the synchronous Parallel Bus (PBUS / STM32F7 FMC) interface." alt="" coords="224,629,277,657"/>
+<area shape="poly" id="edge19_Node000001_Node000020" title=" " alt="" coords="173,605,226,630,222,632,175,610"/>
+<area shape="rect" id="Node000021" href="$classPdm.html" title="Driver class for the PDM (Pulse Density Modulation) MEMS microphone audio interface." alt="" coords="226,681,276,709"/>
+<area shape="poly" id="edge20_Node000001_Node000021" title=" " alt="" coords="159,614,210,667,227,680,222,682,206,670,159,620"/>
+<area shape="rect" id="Node000022" href="$classQencoder.html" title="Driver class for hardware timer Quadrature Encoder interfaces." alt="" coords="209,733,292,761"/>
+<area shape="poly" id="edge21_Node000001_Node000022" title=" " alt="" coords="149,617,175,668,191,695,210,719,225,732,220,734,206,722,187,698,170,671,149,622"/>
+<area shape="rect" id="Node000023" href="$classQuadspi.html" title="Abstract base driver class for Quad&#45;SPI (QSPI) serial flash and memory controllers." alt="" coords="214,785,288,813"/>
+<area shape="poly" id="edge22_Node000001_Node000023" title=" " alt="" coords="145,618,168,693,186,734,210,771,224,784,219,785,206,774,181,736,163,695,144,623"/>
+<area shape="rect" id="Node000024" href="$classSai.html" title="Driver class for the STM32 Serial Audio Interface (SAI) audio peripheral." alt="" coords="230,837,271,865"/>
+<area shape="poly" id="edge23_Node000001_Node000024" title=" " alt="" coords="142,618,150,663,161,716,181,772,210,823,232,842,227,843,206,826,176,774,156,717,145,664,141,623"/>
+<area shape="rect" id="Node000025" href="$classSdmmc.html" title="Abstract base driver class for SD/MMC host controller peripherals." alt="" coords="216,889,286,917"/>
+<area shape="poly" id="edge24_Node000001_Node000025" title=" " alt="" coords="140,618,145,672,156,738,176,810,191,844,210,875,223,888,218,889,206,878,186,846,171,811,150,740,140,673,139,623"/>
+<area shape="rect" id="Node000026" href="$classSpi.html" title="Abstract base driver class for Serial Peripheral Interface (SPI) peripherals." alt="" coords="230,941,271,969"/>
+<area shape="poly" id="edge25_Node000001_Node000026" title=" " alt="" coords="143,618,168,782,187,869,198,903,210,927,232,946,227,947,206,930,193,905,182,870,163,783,142,623"/>
+<area shape="rect" id="Node000027" href="$classTimer.html" title="Abstract base driver class for general&#45;purpose hardware timer peripherals." alt="" coords="221,993,280,1021"/>
+<area shape="poly" id="edge26_Node000001_Node000027" title=" " alt="" coords="142,618,152,702,165,808,184,910,197,950,210,979,223,993,218,993,206,982,192,952,179,911,160,809,146,703,141,623"/>
+<area shape="rect" id="Node000028" href="$classUart.html" title="Abstract base driver class for UART asynchronous serial peripherals." alt="" coords="226,1045,275,1073"/>
+<area shape="poly" id="edge27_Node000001_Node000028" title=" " alt="" coords="141,618,150,712,162,833,182,951,195,998,210,1031,228,1049,223,1048,206,1034,190,1000,177,952,157,834,144,712,140,623"/>
+<area shape="rect" id="Node000030" href="$classUsbd.html" title="Low&#45;level USB Device (USBD) peripheral controller driver class." alt="" coords="224,1097,278,1125"/>
+<area shape="poly" id="edge29_Node000001_Node000030" title=" " alt="" coords="141,618,148,722,159,858,180,992,193,1045,210,1083,226,1099,221,1099,206,1086,188,1047,174,993,154,859,143,722,140,623"/>
+<area shape="rect" id="Node000031" href="$classWatchdog.html" title="Abstract base driver class for hardware Watchdog Timer (WDT) peripherals." alt="" coords="208,1149,293,1177"/>
+<area shape="poly" id="edge30_Node000001_Node000031" title=" " alt="" coords="140,618,146,731,157,883,165,961,177,1033,192,1093,210,1135,222,1149,217,1148,206,1138,187,1094,172,1034,160,962,151,884,141,731,139,623"/>
+<area shape="rect" id="Node000002" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,577,68,605"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="81,589,118,589,114,593,85,593"/>
+<area shape="rect" id="Node000005" href="$classCanFd.html" title="Abstract base driver class for CAN FD (Flexible Data&#45;Rate) peripherals." alt="" coords="359,5,421,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="286,56,360,29,357,33,290,59"/>
+<area shape="rect" id="Node000007" href="$classCaptureCh1.html" title="Input Capture Channel 1 driver class." alt="" coords="341,57,439,85"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="300,102,352,84,349,88,303,106"/>
+<area shape="rect" id="Node000008" href="$classCaptureCh2.html" title="Input Capture Channel 2 driver class." alt="" coords="341,109,439,137"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="301,121,343,122,339,125,304,125"/>
+<area shape="rect" id="Node000009" href="$classCaptureCh3.html" title="Input Capture Channel 3 driver class." alt="" coords="341,161,439,189"/>
+<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="300,140,353,159,348,162,303,144"/>
+<area shape="rect" id="Node000010" href="$classCaptureCh4.html" title="Input Capture Channel 4 driver class." alt="" coords="341,213,439,241"/>
+<area shape="poly" id="edge9_Node000006_Node000010" title=" " alt="" coords="288,144,295,148,319,174,343,198,362,212,357,214,340,203,315,177,292,152,290,149"/>
+<area shape="rect" id="Node000029" href="$classUsart.html" title="&lt; Parent Uart driver class providing asynchronous UART functionality" alt="" coords="362,1045,418,1073"/>
+<area shape="poly" id="edge28_Node000028_Node000029" title=" " alt="" coords="291,1057,364,1059,359,1060,291,1062"/>
+</map>

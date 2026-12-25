@@ -1,0 +1,7 @@
+<map id="Trigger" name="Trigger">
+<area shape="rect" id="Node000001" title="Abstract base class encapsulating a scheduler&#45;managed one&#45;shot trigger task." alt="" coords="106,5,172,33"/>
+<area shape="rect" id="Node000002" href="$classTaskManager.html" title="Manages registered groups of 1 to 3 worker threads and transitions cleanly between them." alt="" coords="5,81,113,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="116,43,75,83,72,78,111,44"/>
+<area shape="rect" id="Node000003" href="$classTouchEventDispatcher.html" title="Maps rectangular screen Area regions to touch callbacks and dispatches PointerDevice events." alt="" coords="136,81,302,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="166,41,207,81,202,81,164,46"/>
+</map>

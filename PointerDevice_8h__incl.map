@@ -1,0 +1,18 @@
+<map id="hal/PointerDevice.h" name="hal/PointerDevice.h">
+<area shape="rect" id="Node000001" title="Hardware Abstraction Layer (HAL) interface for pointing input devices." alt="" coords="108,5,257,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="143,232,214,260"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="148,36,98,61,45,96,25,117,12,138,9,160,18,183,40,205,68,222,99,232,131,241,125,241,97,237,66,226,37,210,14,186,4,161,7,136,20,113,42,92,96,57,151,31"/>
+<area shape="rect" id="Node000003" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="122,81,243,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="184,31,185,66,180,65,181,36"/>
+<area shape="rect" id="Node000005" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="251,157,351,184"/>
+<area shape="poly" id="edge9_Node000001_Node000005" title=" " alt="" coords="203,31,231,52,258,79,278,111,293,143,288,142,274,113,254,83,228,56,202,36"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="27,157,114,184"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="161,111,104,150,101,146,164,107"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="204,107,270,148,265,149,203,112"/>
+<area shape="rect" id="Node000007" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="138,157,227,184"/>
+<area shape="poly" id="edge7_Node000003_Node000007" title=" " alt="" coords="184,107,185,142,180,140,181,111"/>
+<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="282,184,214,227,212,222,277,186"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="238,232,370,260"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="303,183,305,218,301,215,300,187"/>
+<area shape="poly" id="edge8_Node000007_Node000002" title=" " alt="" coords="184,183,182,218,178,215,180,187"/>
+</map>

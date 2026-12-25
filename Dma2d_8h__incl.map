@@ -1,0 +1,26 @@
+<map id="drv/Dma2d.h" name="drv/Dma2d.h">
+<area shape="rect" id="Node000001" title="DMA2D (Chrom&#45;Art Accelerator) 2D graphics driver class header file." alt="" coords="198,5,303,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="56,232,187,260"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,27,162,34,124,45,85,61,51,83,34,100,24,115,12,157,8,171,12,183,33,207,61,224,57,227,29,211,7,186,3,171,7,156,19,113,30,96,48,79,83,56,122,40,161,29,199,24"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="306,232,376,260"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="267,31,316,82,341,117,360,156,363,188,355,220,351,216,357,188,355,157,336,120,312,85,265,36"/>
+<area shape="rect" id="Node000004" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="62,81,117,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="220,36,132,77,129,72,223,31"/>
+<area shape="rect" id="Node000007" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="255,157,345,184"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="257,31,277,80,295,142,290,141,272,82,255,36"/>
+<area shape="rect" id="Node000008" href="$Size_8h.html" title="2D unsigned dimension (width and height) container with configurable maximum bounds." alt="" coords="419,81,506,109"/>
+<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="289,31,413,75,408,76,288,36"/>
+<area shape="rect" id="Node000009" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="141,81,262,109"/>
+<area shape="poly" id="edge12_Node000001_Node000009" title=" " alt="" coords="244,32,221,70,216,66,240,36"/>
+<area shape="rect" id="Node000005" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="131,157,231,184"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="106,107,156,146,151,148,105,112"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="21,157,107,184"/>
+<area shape="poly" id="edge7_Node000004_Node000006" title=" " alt="" coords="86,107,76,143,71,141,84,112"/>
+<area shape="poly" id="edge6_Node000005_Node000002" title=" " alt="" coords="173,184,143,222,140,218,168,186"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="210,182,302,225,296,226,209,187"/>
+<area shape="poly" id="edge9_Node000007_Node000003" title=" " alt="" coords="309,183,329,219,324,218,306,187"/>
+<area shape="poly" id="edge11_Node000008_Node000003" title=" " alt="" coords="457,108,403,186,367,224,365,219,399,183,452,110"/>
+<area shape="poly" id="edge14_Node000009_Node000005" title=" " alt="" coords="199,107,191,143,186,140,196,111"/>
+<area shape="poly" id="edge13_Node000009_Node000006" title=" " alt="" coords="175,111,103,151,100,147,178,107"/>
+<area shape="poly" id="edge15_Node000009_Node000007" title=" " alt="" coords="219,107,273,147,268,148,218,112"/>
+</map>

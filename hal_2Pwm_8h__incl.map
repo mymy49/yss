@@ -1,0 +1,12 @@
+<map id="hal/Pwm.h" name="hal/Pwm.h">
+<area shape="rect" id="Node000001" title="Hardware Abstraction Layer (HAL) interface for Pulse Width Modulation (PWM) channels." alt="" coords="64,5,153,33"/>
+<area shape="rect" id="Node000002" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="118,81,219,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="120,31,151,68,146,69,119,36"/>
+<area shape="rect" id="Node000005" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="5,81,95,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="97,36,72,70,68,67,100,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="15,157,85,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="150,109,85,151,82,146,145,110"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="110,157,241,184"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="172,107,175,142,170,140,168,111"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="52,107,53,142,47,140,48,111"/>
+</map>

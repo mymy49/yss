@@ -1,0 +1,8 @@
+<map id="std_ext/stdlib.h" name="std_ext/stdlib.h">
+<area shape="rect" id="Node000001" title="Extended standard library utilities for the YSS framework." alt="" coords="114,5,236,33"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="251,6,260,11,262,19,255,31,237,36,236,30,252,26,257,19,255,15,251,11"/>
+<area shape="rect" id="Node000002" href="$yss__atox_8cpp.html" title=" " alt="" coords="5,81,164,109"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="150,43,102,83,99,78,144,44"/>
+<area shape="rect" id="Node000003" href="$yss__hmalloc_8cpp.html" title=" " alt="" coords="188,81,344,109"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="204,41,252,81,247,80,202,46"/>
+</map>

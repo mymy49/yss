@@ -1,0 +1,9 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$classUsbClass.html" title="Abstract base class for implementing USB device classes (e.g., CDC, Dual CDC, Audio 1...." alt="" coords="5,57,87,85"/>
+<area shape="rect" id="Node000001" href="$classAudio10.html" title="Base USB class driver for USB Audio Class 1.0 streaming devices." alt="" coords="135,5,210,33"/>
+<area shape="poly" id="edge44_Node000000_Node000001" title=" " alt="" coords="94,49,139,32,135,35,97,53"/>
+<area shape="rect" id="Node000002" href="$classCdc.html" title="Base USB class driver implementing a single USB CDC Virtual COM Port (VCP)." alt="" coords="150,57,195,85"/>
+<area shape="poly" id="edge45_Node000000_Node000002" title=" " alt="" coords="102,69,152,70,147,72,103,74"/>
+<area shape="rect" id="Node000003" href="$classDualCdc.html" title="Base USB class driver exposing two independent CDC Virtual COM Port channels (Channel 0 and Channel 1..." alt="" coords="135,109,210,137"/>
+<area shape="poly" id="edge46_Node000000_Node000003" title=" " alt="" coords="96,89,139,108,134,109,95,94"/>
+</map>

@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['read_0',['read',['../classSdmmc.html#a11d468bd66a89347ce1bc31d32a0d0e6',1,'Sdmmc::read()'],['../classMassStorage.html#a0bb4557ee72d894075bd9c2cbf6bf5d1',1,'MassStorage::read()'],['../classMemory.html#a40df77c2a5de0bfda967ded687d0882a',1,'Memory::read(uint32_t addr, uint8_t &amp;des)'],['../classMemory.html#ab75a901a5c2af566a3a3054c4bba46f9',1,'Memory::read(uint32_t addr, int8_t &amp;des)'],['../classMemory.html#a03b112046c84d3ff8e3353175b3fd6d4',1,'Memory::read(uint32_t addr, uint16_t &amp;des)'],['../classMemory.html#a7bb5303cf47871ae5b6a4a3c9816c723',1,'Memory::read(uint32_t addr, int16_t &amp;des)'],['../classMemory.html#af366e11861be534a9942516d34c8bf6a',1,'Memory::read(uint32_t addr, uint32_t &amp;des)'],['../classMemory.html#abfa9d457ccd18f3b4231df0fcf2929e5',1,'Memory::read(uint32_t addr, int32_t &amp;des)'],['../classMemory.html#a8424517bb0efde5108d469b425bfc53c',1,'Memory::read(uint32_t addr, float &amp;des)'],['../classMemory.html#a8990f6dbd3edf6252d8554a8c5a201e7',1,'Memory::read(uint32_t addr, double &amp;des)'],['../classMemory.html#ab94eec87ace61c8063571718bb6a23b7',1,'Memory::read(uint32_t addr, uint64_t &amp;des)'],['../classMemory.html#abdae541e1339171bb0d12069ab5af35e',1,'Memory::read(uint32_t addr, int64_t &amp;des)'],['../classFileSystem.html#a9b66e7c7856054f4bd3f9688877dc61c',1,'FileSystem::read()']]],
+  ['readbytes_1',['readBytes',['../classMemory.html#af36509a7d52fa30e502d123576d4d1de',1,'Memory']]],
+  ['readjedecid_2',['readJedecId',['../classNandFlashMemory.html#abc67918eb62596f4b5fd4472fac1aa40',1,'NandFlashMemory']]],
+  ['readpagedata_3',['readPageData',['../classNandFlashMemory.html#a37ce1f38f180f4a412bfb6ab31be6363',1,'NandFlashMemory']]],
+  ['readpagedatatocache_4',['readPageDataToCache',['../classNandFlashMemory.html#a4858d6cd5776c72b2a960a73db0aa875',1,'NandFlashMemory']]],
+  ['readpagespare_5',['readPageSpare',['../classNandFlashMemory.html#a73f5526c9e5f1aac524ecc448e1e0ba5',1,'NandFlashMemory']]],
+  ['readyread_6',['readyRead',['../classSdmmc.html#a50b7a980b66fb6af6cd09caabeeb0009',1,'Sdmmc']]],
+  ['readywrite_7',['readyWrite',['../classSdmmc.html#acd14b97ff53dfb54f888a5ef36ff7c52',1,'Sdmmc']]],
+  ['receive_8',['receive',['../classI2c.html#a57a92c03a746bce2341933f04fd165c6',1,'I2c']]],
+  ['releasebuffer_9',['releaseBuffer',['../classI2s.html#a058d84912ec67e514f5a6b69a1933261',1,'I2s::releaseBuffer()'],['../classPdm.html#a0347b3cdd0fda960f6a7935524a4b129',1,'Pdm::releaseBuffer()'],['../classSai.html#a102b730eb9569cba98acda6af2fa4f40',1,'Sai::releaseBuffer()']]],
+  ['releaserxbuffer_10',['releaseRxBuffer',['../classUart.html#afaa240dab0cdb512c86c78f156858285',1,'Uart']]],
+  ['releasestoredbuffer_11',['releaseStoredBuffer',['../classFifo.html#a52f8e28f0942175330d9f8411c17516d',1,'Fifo']]],
+  ['remove_12',['remove',['../namespacethread.html#a991615b8bdd45da71d6c0b199067f5fb',1,'thread::remove()'],['../namespacetrigger.html#af400fc231f32aaaad8f1622359271030',1,'trigger::remove()']]],
+  ['removefromactivatedthreadlist_13',['removeFromActivatedThreadList',['../yss__scheduler_8cpp.html#a97f73706b590c7a6045e28184486b030',1,'yss_scheduler.cpp']]],
+  ['reset_14',['reset',['../classDrv.html#a840829cfa06a03b561c8102c1bd376a1',1,'Drv::reset()'],['../classNandFlashMemory.html#a7699517f3dba59667b321f3c8eb550a0',1,'NandFlashMemory::reset()'],['../classElapsedTime.html#a096d18e16fa92987cae0a22b298b2604',1,'ElapsedTime::reset()'],['../classPeriod.html#a67080eb5eab814ecd4804b658317486e',1,'Period::reset()'],['../classTimeout.html#a48c21948f98b25311ecfe329700327a7',1,'Timeout::reset(void)'],['../classTimeout.html#ade868f09190aadc4e51ea11632cbc88f',1,'Timeout::reset(uint32_t timeout)'],['../classTactileSwitch.html#a9ec91b86e86baa38b97b0ff696b71b6e',1,'TactileSwitch::reset()']]],
+  ['resetchecksum_15',['resetChecksum',['../classCrc.html#ab9eaf5450ef6df13401609770ddd51b6',1,'Crc']]],
+  ['resetcount_16',['resetCount',['../classQencoder.html#a4a9398ce5d15b480c98aa9aa9d0c5ea1',1,'Qencoder']]],
+  ['resetcrc32value_17',['resetCrc32Value',['../classCrc32.html#aefabed3980072266a82070f6a969d26a',1,'Crc32']]],
+  ['resetwaitingsignalpendingflag_18',['resetWaitingSignalPendingFlag',['../namespacethread.html#a6cb60db427dc740fc2a14dc505f3cd4d',1,'thread']]],
+  ['resistivetouch_19',['ResistiveTouch',['../classResistiveTouch.html#a76788ebc56839950668e85e38ca4137e',1,'ResistiveTouch']]],
+  ['returndirectory_20',['returnDirectory',['../classFileSystem.html#a53fbd2ca6185e37f7e932a1a10d6b3ce',1,'FileSystem']]],
+  ['run_21',['run',['../namespacetrigger.html#a470851b91191f4baf76c63b658a20745',1,'trigger']]],
+  ['runthread_22',['runThread',['../classThread.html#a65da3633422bdfdf47aef3d594e46d3a',1,'Thread']]],
+  ['runtrigger_23',['runTrigger',['../classTrigger.html#aec10d9ce98d249e94920c74be064f912',1,'Trigger']]]
+];

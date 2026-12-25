@@ -1,0 +1,5 @@
+<map id="hal/Ethernet.h" name="hal/Ethernet.h">
+<area shape="rect" id="Node000001" title="Hardware Abstraction Layer (HAL) base class for Ethernet MAC/DMA controllers." alt="" coords="26,5,139,33"/>
+<area shape="rect" id="Node000002" href="$hal__Ethernet_8cpp.html" title=" " alt="" coords="5,81,160,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="84,47,85,81,80,80,81,51"/>
+</map>

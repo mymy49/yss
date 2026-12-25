@@ -1,0 +1,5 @@
+<map id="hal/QuadspiNandFlashMemory.h" name="hal/QuadspiNandFlashMemory.h">
+<area shape="rect" id="Node000001" title="HAL base class for Quad&#45;SPI (QSPI) connected NAND flash memory devices." alt="" coords="5,5,237,33"/>
+<area shape="rect" id="Node000002" href="$hal__QuadspiNandFlashMemory_8cpp.html" title=" " alt="" coords="24,81,218,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="123,47,123,81,119,79,119,51"/>
+</map>

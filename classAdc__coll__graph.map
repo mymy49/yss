@@ -1,0 +1,9 @@
+<map id="Adc" name="Adc">
+<area shape="rect" id="Node000001" title="Abstract base driver class for ADC (Analog&#45;to&#45;Digital Converter) peripherals." alt="" coords="91,183,136,211"/>
+<area shape="rect" id="Node000002" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="14,82,59,110"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="57,120,106,182,101,183,55,125"/>
+<area shape="rect" id="Node000003" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="5,5,68,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="37,46,39,82,34,82,36,51"/>
+<area shape="rect" id="Node000004" href="$structAdc_1_1channel__t.html" title="Runtime state and configuration for a single registered ADC channel." alt="" coords="82,82,199,110"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="135,124,120,184,115,181,131,126"/>
+</map>

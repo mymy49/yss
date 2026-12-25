@@ -1,0 +1,14 @@
+<map id="drv/Qencoder.h" name="drv/Qencoder.h">
+<area shape="rect" id="Node000001" title="Quadrature Encoder (QENCODER) timer driver class header file." alt="" coords="55,5,175,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,232,137,260"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,33,79,218,74,217,110,33"/>
+<area shape="rect" id="Node000003" href="$Drv_8h.html" title="Base peripheral driver class header file." alt="" coords="131,81,187,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="123,31,146,67,141,68,123,36"/>
+<area shape="rect" id="Node000004" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="109,157,209,184"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="160,107,162,142,156,140,158,112"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="233,157,320,184"/>
+<area shape="poly" id="edge6_Node000003_Node000006" title=" " alt="" coords="180,107,246,148,240,149,180,112"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="146,184,100,224,97,220,141,186"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="161,232,232,260"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="167,183,185,219,180,218,164,187"/>
+</map>

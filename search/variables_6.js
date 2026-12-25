@@ -1,0 +1,24 @@
+var searchData=
+[
+  ['gactivatedcorecount_0',['gActivatedCoreCount',['../yss__scheduler_8cpp.html#a5d64883df65ea6ef7eefa2e9f355c75e',1,'yss_scheduler.cpp']]],
+  ['gactivatedthreadcount_1',['gActivatedThreadCount',['../yss__scheduler_8cpp.html#a31c632e6ca1aba3c11769a2d3b5446d8',1,'yss_scheduler.cpp']]],
+  ['gactivatedthreadlist_2',['gActivatedThreadList',['../yss__scheduler_8cpp.html#a05d7ad2f7e96bcdb0a7d4f4cbb8bf727',1,'yss_scheduler.cpp']]],
+  ['gcurrentnum_3',['gCurrentNum',['../yss__hmalloc_8cpp.html#ac5485bf8eb0336ab810a7ea9d44ab5bc',1,'yss_hmalloc.cpp']]],
+  ['gcurrentthreadnum_4',['gCurrentThreadNum',['../yss__scheduler_8cpp.html#ae9cbacc0beac1008b3a7feb767441580',1,'yss_scheduler.cpp']]],
+  ['gdelaycount_5',['gDelayCount',['../yss__scheduler_8cpp.html#ad68422e20faf14fc4fc6c065340607b6',1,'yss_scheduler.cpp']]],
+  ['gdelaylist_6',['gDelayList',['../yss__scheduler_8cpp.html#a7841b32a75998abd2c3a5aaf6c7d7f1a',1,'yss_scheduler.cpp']]],
+  ['getclockfunc_7',['getClockFunc',['../structDrv_1_1setup__t.html#a17255400c43df208536e53a298724205',1,'Drv::setup_t']]],
+  ['gfreespace_8',['gFreeSpace',['../yss__hmalloc_8cpp.html#a278e904f3d096cd3ace32e736d8428e3',1,'yss_hmalloc.cpp']]],
+  ['ghandlercnt_9',['gHandlerCnt',['../namespacetactileSwitch.html#a6ab850c265be027fd0e9a8d55d9c89bd',1,'tactileSwitch']]],
+  ['gkey_10',['gKey',['../yss__tactileSwitch_8cpp.html#a9de4c13638a693ed63f1e5122d0b0eb4',1,'yss_tactileSwitch.cpp']]],
+  ['glastthreadnum_11',['gLastThreadNum',['../yss__scheduler_8cpp.html#a32fc60d7dc63e4e9449f9a38a223ebfc',1,'yss_scheduler.cpp']]],
+  ['gnumofthread_12',['gNumOfThread',['../yss__scheduler_8cpp.html#ab572a7483944c4f50d0fe01c2f485aec',1,'yss_scheduler.cpp']]],
+  ['gpendingsignalthreadcount_13',['gPendingSignalThreadCount',['../yss__scheduler_8cpp.html#abe7d5811610d2daa39944bb4825d8330',1,'yss_scheduler.cpp']]],
+  ['gpendingsignalthreadlist_14',['gPendingSignalThreadList',['../yss__scheduler_8cpp.html#a391c035dd4ae28187ad574491e0f7838',1,'yss_scheduler.cpp']]],
+  ['gpointerdevice_15',['gPointerDevice',['../hal__PointerDevice_8cpp.html#ace44b314f8ad7f001ab36e00de0f9feb',1,'hal_PointerDevice.cpp']]],
+  ['groundrobinthreadnum_16',['gRoundRobinThreadNum',['../yss__scheduler_8cpp.html#a752920ea9e25615744aeb908718e7831',1,'yss_scheduler.cpp']]],
+  ['gsleepflag_17',['gSleepFlag',['../yss__scheduler_8cpp.html#aa0827b3c198a6fc9c0886be623b59100',1,'yss_scheduler.cpp']]],
+  ['gsleeplist_18',['gSleepList',['../yss__scheduler_8cpp.html#a4114f2163212c5b66c57eccef12df024',1,'yss_scheduler.cpp']]],
+  ['gthreadlist_19',['gThreadList',['../yss__scheduler_8cpp.html#aa5328cda2d9e5b2559f6e10a63da12ef',1,'yss_scheduler.cpp']]],
+  ['gwaitnum_20',['gWaitNum',['../yss__hmalloc_8cpp.html#ab9786dacfe74c167fb607436f22070f1',1,'yss_hmalloc.cpp']]]
+];

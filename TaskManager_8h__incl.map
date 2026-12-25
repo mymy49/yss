@@ -1,0 +1,21 @@
+<map id="util/TaskManager.h" name="util/TaskManager.h">
+<area shape="rect" id="Node000001" title="Multi&#45;worker task group manager supporting atomic transitions between task sets." alt="" coords="38,5,181,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="30,308,100,336"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,36,70,56,49,82,30,121,20,154,11,233,8,246,11,259,22,279,38,297,33,299,18,282,5,261,3,246,5,232,15,153,25,119,44,80,66,52,93,31"/>
+<area shape="rect" id="Node000003" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="244,232,345,260"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="124,31,174,79,234,153,280,219,275,219,230,157,170,83,124,36"/>
+<area shape="rect" id="Node000005" href="$Trigger_8h.html" title="Trigger base class for scheduler&#45;managed one&#45;shot execution." alt="" coords="58,81,160,109"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="110,31,112,66,107,65,109,36"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="255,263,116,307,115,302,253,258"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="229,308,360,336"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="297,259,297,294,292,291,293,262"/>
+<area shape="rect" id="Node000006" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="123,157,218,184"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="120,107,153,144,148,145,120,112"/>
+<area shape="rect" id="Node000008" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="21,232,110,260"/>
+<area shape="poly" id="edge11_Node000005_Node000008" title=" " alt="" coords="107,107,76,218,71,216,104,111"/>
+<area shape="poly" id="edge8_Node000006_Node000003" title=" " alt="" coords="193,182,262,224,257,225,192,188"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="134,232,220,260"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="173,183,177,217,172,216,171,187"/>
+<area shape="poly" id="edge9_Node000006_Node000008" title=" " alt="" coords="150,187,98,225,95,221,154,183"/>
+<area shape="poly" id="edge10_Node000008_Node000002" title=" " alt="" coords="67,258,68,293,63,292,64,263"/>
+</map>

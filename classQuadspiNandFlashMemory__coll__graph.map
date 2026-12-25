@@ -1,0 +1,20 @@
+<map id="QuadspiNandFlashMemory" name="QuadspiNandFlashMemory">
+<area shape="rect" id="Node000001" title="HAL intermediate base class binding a Quadspi peripheral and GPIO chip&#45;select pin to NandFlashMemory." alt="" coords="102,384,299,412"/>
+<area shape="rect" id="Node000002" href="$classNandFlashMemory.html" title="Abstract HAL base class providing common NAND flash management, caching, and bad&#45;block tracking." alt="" coords="5,284,150,311"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="106,318,186,383,181,385,104,323"/>
+<area shape="rect" id="Node000003" href="$classQuadspi.html" title="Abstract base driver class for Quad&#45;SPI (QSPI) serial flash and memory controllers." alt="" coords="254,183,328,211"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="295,225,291,292,282,328,265,362,252,376,235,386,233,381,248,372,261,359,277,326,286,291,291,229"/>
+<area shape="rect" id="Node000004" href="$classDrv.html" title="Base class for all hardware peripheral drivers in yss OS." alt="" coords="139,82,184,110"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="191,117,276,182,271,183,190,122"/>
+<area shape="rect" id="Node000009" href="$classGpio.html" title="Fallback stub GPIO driver class compiled when no supported MCU target is defined." alt="" coords="166,183,218,211"/>
+<area shape="poly" id="edge9_Node000009_Node000004" title=" " alt="" coords="171,122,191,183,185,182,169,127"/>
+<area shape="rect" id="Node000005" href="$classMutex.html" title="Fair FIFO ticket&#45;lock mutex for synchronizing access across threads and optional peripheral IRQs." alt="" coords="130,5,193,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="162,46,164,83,159,82,161,51"/>
+<area shape="rect" id="Node000006" href="$structQuadspi_1_1specification__t.html" title="Device&#45;level QSPI flash/memory clock and capacity specification." alt="" coords="208,82,384,110"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="296,123,294,183,289,181,293,127"/>
+<area shape="rect" id="Node000007" href="$structQuadspi_1_1dataform__t.html" title="Per&#45;transaction data framing configuration for QSPI transfers." alt="" coords="408,82,563,110"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="450,120,380,161,326,185,324,180,378,157,454,117"/>
+<area shape="rect" id="Node000008" href="$structpin__t.html" title="Structure representing a specific GPIO pin mapping." alt="" coords="174,284,227,311"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="202,325,203,385,198,382,198,329"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="196,224,202,284,197,282,193,228"/>
+</map>

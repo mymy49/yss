@@ -1,0 +1,5 @@
+<map id="Dma2d::BlendConfig" name="Dma2d::BlendConfig">
+<area shape="rect" id="Node000001" title="Configuration structure for alpha blending two image layers." alt="" coords="5,106,160,134"/>
+<area shape="rect" id="Node000002" href="$classSize.html" title="Represents a 2D unsigned (width, height) pair with configurable upper clamping bounds." alt="" coords="58,5,107,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="85,47,85,106,80,105,80,50"/>
+</map>

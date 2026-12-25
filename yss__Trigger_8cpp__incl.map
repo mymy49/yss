@@ -1,0 +1,19 @@
+<map id="yss/yss_Trigger.cpp" name="yss/yss_Trigger.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="151,5,298,33"/>
+<area shape="rect" id="Node000002" href="$Trigger_8h.html" title="Trigger base class for scheduler&#45;managed one&#45;shot execution." alt="" coords="173,81,276,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,31,227,66,222,65,224,36"/>
+<area shape="rect" id="Node000003" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="134,157,230,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="219,107,199,145,195,142,215,111"/>
+<area shape="rect" id="Node000008" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="240,232,329,260"/>
+<area shape="poly" id="edge9_Node000002_Node000008" title=" " alt="" coords="231,107,276,218,271,218,228,111"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,232,92,260"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="157,187,86,227,83,223,159,183"/>
+<area shape="rect" id="Node000005" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="116,232,216,260"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="181,183,174,218,170,216,177,187"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="201,182,256,223,251,223,200,188"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="249,308,320,336"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="188,258,254,300,248,300,186,263"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="94,308,225,336"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="167,259,164,294,159,291,163,262"/>
+<area shape="poly" id="edge8_Node000008_Node000006" title=" " alt="" coords="286,259,287,294,282,291,283,262"/>
+</map>

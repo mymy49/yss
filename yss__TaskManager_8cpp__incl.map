@@ -1,0 +1,26 @@
+<map id="util/yss_TaskManager.cpp" name="util/yss_TaskManager.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="292,5,479,33"/>
+<area shape="rect" id="Node000002" href="$TaskManager_8h.html" title="Multi&#45;worker task group manager supporting atomic transitions between task sets." alt="" coords="259,81,403,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="378,32,352,70,348,67,374,36"/>
+<area shape="rect" id="Node000010" href="$hmalloc_8h.html" title="Heap memory allocation helpers and synchronization primitives for the YSS heap manager." alt="" coords="421,157,532,184"/>
+<area shape="poly" id="edge13_Node000001_Node000010" title=" " alt="" coords="394,31,463,143,458,143,392,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="306,384,377,411"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="339,107,352,130,360,156,369,206,370,246,360,336,352,371,349,367,355,335,365,246,363,207,355,157,347,132,338,112"/>
+<area shape="rect" id="Node000004" href="$Mutex_8h.html" title="Mutex synchronization primitive for thread&#45;safe resource access." alt="" coords="21,308,121,336"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="305,111,230,161,184,195,141,234,90,297,86,294,137,230,180,191,227,157,309,107"/>
+<area shape="rect" id="Node000006" href="$Trigger_8h.html" title="Trigger base class for scheduler&#45;managed one&#45;shot execution." alt="" coords="244,157,346,184"/>
+<area shape="poly" id="edge6_Node000002_Node000006" title=" " alt="" coords="326,107,310,144,306,141,323,111"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="120,334,294,381,290,385,119,339"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,384,137,411"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="73,334,74,369,68,367,69,338"/>
+<area shape="rect" id="Node000007" href="$scheduler_8h.html" title="Thread, one&#45;shot trigger, and inter&#45;core semaphore scheduler interfaces for YSS OS." alt="" coords="151,232,247,260"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="276,187,230,225,226,221,280,183"/>
+<area shape="rect" id="Node000009" href="$error_8h.html" title="Unified error code enumeration used across the YSS OS framework." alt="" coords="256,308,345,336"/>
+<area shape="poly" id="edge12_Node000006_Node000009" title=" " alt="" coords="297,183,302,293,297,291,294,186"/>
+<area shape="poly" id="edge9_Node000007_Node000004" title=" " alt="" coords="174,263,108,302,105,298,178,259"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="145,308,232,336"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="199,258,195,294,190,291,196,263"/>
+<area shape="poly" id="edge10_Node000007_Node000009" title=" " alt="" coords="218,258,273,298,267,299,217,263"/>
+<area shape="poly" id="edge11_Node000009_Node000003" title=" " alt="" coords="309,334,329,371,324,369,306,339"/>
+<area shape="poly" id="edge14_Node000010_Node000003" title=" " alt="" coords="474,183,449,253,429,296,404,337,370,375,367,371,400,334,424,293,444,251,470,187"/>
+</map>
