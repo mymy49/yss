@@ -15,7 +15,7 @@ The name **yss** stands for the lowercase initials of **General Yi Sun-Sin**, on
 
 > *"While watching a historical documentary about General Yi Sun-Sin, I was inspired by how he overcame overwhelming odds and harsh circumstances to achieve brilliant victories. Much like Linux took its name from a person, I decided to name this OS after General Yi Sun-Sin, driven by the vision to build a competitive, world-class RTOS despite realistic development challenges."*
 
-Initially shared simply as "yss OS", the project earned its full name **Yi Sun-Sin OS** after proven success in practical firmware deployment, demonstrating real-world reliability and performance.
+At first, I hesitated to attach General Yi Sun-Sin's name to an OS that was still too rough to be proud of, so I released it simply under the initials **"yss OS"**. It was only after the project grew into something I could confidently share with others that I revealed it was named after General Yi Sun-Sin (**Yi Sun-Sin OS**).
 
 ---
 
