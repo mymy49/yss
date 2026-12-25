@@ -80,7 +80,6 @@ uint32_t Mutex::lock(void)
 	void *lr = __builtin_return_address(0);
 #endif
 
-#if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE)
 	// Prevent thread removal while waiting for or holding the mutex.
 	thread::protect();
 
@@ -140,10 +139,6 @@ uint32_t Mutex::lock(void)
 #endif
 
 	return num;
-#else
-	// Scheduling is disabled on small-SRAM targets; return a dummy ticket value.
-	return 0;
-#endif
 }
 
 /**
@@ -157,8 +152,6 @@ uint32_t Mutex::lock(void)
  */
 void Mutex::unlock(void)
 {
-#if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE)
-
 #if YSS__CORE_COUNT > 1
 	// Acquire cross-core semaphore before updating shared ticket state.
 	semaphore::lockMutex();
@@ -192,7 +185,6 @@ void Mutex::unlock(void)
 #if YSS__CORE_COUNT > 1
 	// Release cross-core semaphore after finishing unlock operations.
 	semaphore::unlockMutex();
-#endif
 #endif
 }
 

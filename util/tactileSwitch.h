@@ -17,8 +17,6 @@
 #include <drv/mcu.h>
 #include <stdint.h>
 
-#if !defined(ERROR_MCU_NOT_ABLE)
-
 /**
  * @namespace tactileSwitch
  * @brief Thread-backed tactile switch debouncing, callback, flag, repeat, and counter utilities.
@@ -128,8 +126,6 @@ namespace tactileSwitch
 	 */
 	bool addCountDownHandlerWithRepeat(bool (*trigger)(void), int32_t &num, int32_t  min, int32_t  max, bool cycle = false, uint32_t acceptDelay = 1000, uint32_t repeatDelay = 50);
 }
-
-#endif
 
 #endif
 

@@ -41,9 +41,7 @@ extern "C"
 #endif
 
 		// Initialize the MCU system clocks and core power/flash settings via target MSP code.
-#if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE) && !defined(ERROR_MCU_NOT_ABLE)
 		initializeSystem();
-#endif
 
 #if YSS_L_HEAP_USE == true
 		// Invoke board-specific SDRAM controller initialization.

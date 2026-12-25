@@ -35,6 +35,8 @@ void initializeMultiCore(void);
 
 void enable_simple_mmu_cache();
 
+void initializeScheduler();
+
 /**
  * @details Zero-initializes the SDRAM local heap (L-heap) cluster bitmap and allocation table
  *          region between `YSS_SDRAM_ADDR` and `YSS_L_HEAP_BASE_ADDR` when `YSS_L_HEAP_USE` is true.
@@ -68,13 +70,14 @@ void initializeCheap(void)
 
 /**
  * @details Brings up all core YSS OS runtime services in startup order:
- *          1. Initializes the system microsecond/millisecond runtime timer and optional delay timer.
+ *          1. Initializes the system microsecond/millisecond runtime timer, per-core scheduler
+ *             sleep threads (initializeScheduler()), and optional hardware delay timer.
  *          2. Initializes the global mutex subsystem and configures the preemptive scheduler tick
  *             (PendSV at lowest priority + SysTick on Cortex-M, or Secure Physical Timer + SGI0 on Cortex-A35).
  *          3. Initializes DMA channels and DMA-based memory copy helpers if supported.
  *          4. Initializes DMA2D, GUI pointer event queue, and EXTI / GPIO port interrupts if enabled.
  *          5. Starts secondary cores on multi-core targets and globally enables processor IRQs.
- * @see yss.h, Mutex::initializeMutex(), SysTick_Handler(), PendSV_Handler()
+ * @see yss.h, initializeScheduler(), Mutex::initializeMutex(), SysTick_Handler(), PendSV_Handler()
  */
 void initializeYss(void)
 {
@@ -83,13 +86,14 @@ void initializeYss(void)
 	initializeSystemTime();
 #endif
 
+	// Allocate and initialize each core's dedicated idle/sleep thread before enabling scheduler ticks.
+	initializeScheduler();
+
 #if defined YSS_DELAY_TIMER
 	// Configure the dedicated one-shot hardware timer backing sleeping thread::delayUs().
 	initializeDelayTimer();
 #endif
 
-#if defined(ERROR_MCU_NOT_ABLE) == false
-#if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE)
 	// Mark the global mutex subsystem as initialized before threads contend on driver locks.
 	Mutex mutex;
 	mutex.initializeMutex();
@@ -120,8 +124,6 @@ void initializeYss(void)
     GIC_SetPriority(SGI0_IRQn, 0x10);
     GIC_EnableIRQ(SGI0_IRQn);
 	GIC_SetGroup(SGI0_IRQn, 0);
-#endif
-
 #endif
 
 	// Initialize system DMA channels and optional DMA memory-copy helper.
@@ -182,7 +184,6 @@ void initializeYss(void)
 #endif
 #endif
 
-#endif
 #if YSS__CORE_COUNT > 1
 	// Bring up secondary processor cores on multi-core MCUs.
 	initializeMultiCore();

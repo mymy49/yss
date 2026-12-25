@@ -7,9 +7,6 @@
 
 #include <drv/mcu.h>
 
-#if !defined(__MCU_SMALL_SRAM_NO_SCHEDULE) && !defined(ERROR_MCU_NOT_ABLE)
-
-
 #include <config.h>
 #include <util/tactileSwitch.h>
 #include <util/runtime.h>
@@ -873,5 +870,3 @@ static void thread_handlerCountDownWithRepeat(void *arg)
 		}
 	}
 }
-
-#endif
